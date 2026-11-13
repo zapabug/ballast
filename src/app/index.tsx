@@ -10,5 +10,5 @@ export default function Gate() {
   if (stage === "none") return <Redirect href="/setup" />;
   if (stage === "locked") return <Redirect href="/unlock" />;
   if (stage === "backup-pending") return <Redirect href="/setup/words" />;
-  return <Redirect href="/home" />;
+  return <Redirect href="/pos" />;
 }

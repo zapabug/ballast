@@ -30,3 +30,8 @@ export const PIN_KDF_ITERATIONS = 600_000;
 export const PIN_LENGTH = 6;
 /** POS-02 Item label max length. */
 export const LABEL_MAX_CHARS = 40;
+
+/** How often stored invoiced sales are checked for expiry and payments, seconds (implementation detail; see planning.md). */
+export const LEDGER_SWEEP_SECS = 15;
+/** How many recent wallet payments are matched against open sales when reconciling. */
+export const RECONCILE_PAYMENT_LIMIT = 200;

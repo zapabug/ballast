@@ -60,6 +60,8 @@ export interface WalletAdapter {
   prepareSend(target: SendTarget, amountSats?: number): Promise<PreparedSend>;
   send(prepared: PreparedSend): Promise<WalletPayment>;
   listPayments(limit: number): Promise<WalletPayment[]>;
+  /** NUM-01: price of 1 BTC in `currency` (e.g. "EUR") from the wallet's rate source. */
+  fiatRate(currency: string): Promise<number>;
   onEvent(listener: (event: WalletEvent) => void): Promise<() => Promise<void>>;
 }
 

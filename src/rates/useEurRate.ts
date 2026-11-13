@@ -1,0 +1,35 @@
+// NUM-03: refresh the EUR rate every RATE_REFRESH_SECS while a screen that needs it is open.
+import { useCallback, useEffect, useState } from "react";
+import { RATE_REFRESH_SECS } from "@/config/numbers";
+import { useWallet } from "@/state/WalletContext";
+import type { EurRate } from "./fresh";
+
+export function useEurRate() {
+  const { wallet, connected } = useWallet();
+  const [rate, setRate] = useState<EurRate | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async (): Promise<EurRate | null> => {
+    try {
+      const r = { eurPerBtc: await wallet.fiatRate("EUR"), fetchedAtMs: Date.now() };
+      setRate(r);
+      setError(null);
+      return r;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return null;
+    }
+  }, [wallet]);
+
+  useEffect(() => {
+    if (!connected) return;
+    const first = setTimeout(() => void refresh(), 0);
+    const t = setInterval(() => void refresh(), RATE_REFRESH_SECS * 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
+  }, [connected, refresh]);
+
+  return { rate, error, refresh };
+}

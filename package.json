@@ -15,7 +15,8 @@
     "postinstall": "node scripts/copy-breez-wasm.mjs",
     "check:seed": "node scripts/check-seed-safety.mjs",
     "e2e:serve": "node tests/e2e/serve.mjs 8765",
-    "e2e:m1": "node tests/e2e/m1-setup.mjs http://127.0.0.1:8765"
+    "e2e:m1": "node tests/e2e/m1-setup.mjs http://127.0.0.1:8765",
+    "e2e:m2": "node tests/e2e/m2-pos.mjs http://127.0.0.1:8765"
   },
   "dependencies": {
     "@breeztech/breez-sdk-spark": "0.28.4",

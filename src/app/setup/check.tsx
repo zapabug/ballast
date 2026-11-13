@@ -25,7 +25,7 @@ export default function Check() {
     setError(null);
     try {
       await confirmBackup();
-      router.replace("/home");
+      router.replace("/pos");
     } catch (e) {
       setError(errorMessage(e));
       setBusy(false);

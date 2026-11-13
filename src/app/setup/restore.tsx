@@ -22,7 +22,7 @@ export default function Restore() {
     setError(null);
     try {
       await restore(words, pin);
-      router.replace("/home");
+      router.replace("/pos");
     } catch (e) {
       setError(errorMessage(e));
       setBusy(false);

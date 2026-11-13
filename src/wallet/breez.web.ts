@@ -92,6 +92,13 @@ export function createWallet(): WalletAdapter {
       return res.payments.map(toWalletPayment);
     },
 
+    async fiatRate(currency) {
+      const { rates } = await need().listFiatRates();
+      const rate = rates.find((r) => r.coin === currency);
+      if (!rate || !(rate.value > 0)) throw new Error(`No ${currency} rate from Breez`);
+      return rate.value;
+    },
+
     async onEvent(listener: (e: WalletEvent) => void) {
       const s = need();
       const id = await s.addEventListener({
