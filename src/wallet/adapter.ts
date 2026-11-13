@@ -109,7 +109,8 @@ export interface WalletAdapter {
   /** CSH-04: the SDK's prepare step. `feesIncluded` takes the fee out of the amount ("All", CSH-02). */
   prepareSend(target: SendTarget, amountSats?: number, feesIncluded?: boolean): Promise<PreparedSend>;
   send(prepared: PreparedSend): Promise<WalletPayment>;
-  listPayments(limit: number): Promise<WalletPayment[]>;
+  /** Newest first. */
+  listPayments(limit: number, offset?: number): Promise<WalletPayment[]>;
   /** NUM-01: price of 1 BTC in `currency` (e.g. "EUR") from the wallet's rate source. */
   fiatRate(currency: string): Promise<number>;
   /** STB-02: the conversion protocol's minimum, in sats, for converting to the token. */

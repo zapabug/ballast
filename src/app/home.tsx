@@ -81,6 +81,7 @@ export default function Home() {
       <Button kind="plain" label="Cash out" onPress={() => router.push("/cashout")} disabled={!connected} />
       <Button kind="plain" label="Receive sats" onPress={() => router.push("/receive")} disabled={!connected} />
       <Button kind="plain" label="Send" onPress={() => router.push("/send")} disabled={!connected} />
+      <Button kind="plain" label="Ledger" onPress={() => router.push("/ledger")} />
       <Button kind="plain" label="Settings" onPress={() => router.push("/settings")} />
     </Screen>
   );

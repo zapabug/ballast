@@ -42,3 +42,6 @@ export const STABLE_TOKEN_ID = "btkn1xgrvjwey5ngcagvap2dzzvsy4uk8ua9x69k82dwvt5e
 export const STABLE_SDK_LABEL = "USDB";
 /** STB-06 What the merchant sees. */
 export const STABLE_DISPLAY_LABEL = "USD";
+
+/** LED-09: page size when reading the wallet's payment history to rebuild sales. */
+export const RESTORE_PAGE_SIZE = 100;

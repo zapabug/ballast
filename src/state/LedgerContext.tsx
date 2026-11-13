@@ -8,7 +8,8 @@ import { batchSales, failedCashout, sentCashout } from "@/cashout/rules";
 import { cancelled, draftSale, expireIfDue, invoiced, paid, type NewSaleInput } from "@/ledger/rules";
 import type { Cashout, SaleRow } from "@/ledger/types";
 import type { WalletPayment } from "@/wallet/adapter";
-import { INVOICE_EXPIRY_SECS, LEDGER_SWEEP_SECS, RECONCILE_PAYMENT_LIMIT } from "@/config/numbers";
+import { INVOICE_EXPIRY_SECS, LEDGER_SWEEP_SECS, RECONCILE_PAYMENT_LIMIT, RESTORE_PAGE_SIZE } from "@/config/numbers";
+import { restoredSale } from "@/ledger/restore";
 import { invoiceDescription } from "@/pos/convert";
 
 interface LedgerState {
@@ -103,6 +104,29 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     if (!open) return;
     for (const p of await wallet.listPayments(RECONCILE_PAYMENT_LIMIT)) await applyPayment(p);
   }, [wallet, put, applyPayment]);
+
+  // LED-09: once per connection, add paid sales found in the wallet's history but not in this
+  // device's ledger (a restore, or another device), using the POS-05 invoice description.
+  const rebuilt = useRef(false);
+  useEffect(() => {
+    if (!loaded || !connected || rebuilt.current) return;
+    rebuilt.current = true;
+    void (async () => {
+      const known = new Set([...byId.current.values()].map((s) => s.payment_hash).filter(Boolean));
+      for (let offset = 0; ; offset += RESTORE_PAGE_SIZE) {
+        const page = await wallet.listPayments(RESTORE_PAGE_SIZE, offset);
+        for (const p of page) {
+          if (p.paymentHash && known.has(p.paymentHash)) continue;
+          const sale = restoredSale(p, Crypto.randomUUID());
+          if (sale) {
+            known.add(sale.payment_hash);
+            await put(sale);
+          }
+        }
+        if (page.length < RESTORE_PAGE_SIZE) break;
+      }
+    })();
+  }, [loaded, connected, wallet, put]);
 
   useEffect(() => {
     if (!loaded) return;

@@ -141,8 +141,8 @@ export function createWallet(): WalletAdapter {
       return toWalletPayment((await need().sendPayment({ prepareResponse: h.prepared })).payment);
     },
 
-    async listPayments(limit) {
-      const res = await need().listPayments({ limit });
+    async listPayments(limit, offset) {
+      const res = await need().listPayments({ limit, ...(offset ? { offset } : {}) });
       return res.payments.map(toWalletPayment);
     },
 
