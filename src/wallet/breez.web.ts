@@ -4,6 +4,7 @@ import { loadBreez } from "./breez-loader.web";
 import {
   MissingApiKeyError,
   NotConnectedError,
+  type Balances,
   type ConnectOptions,
   type PreparedSend,
   type SendTarget,
@@ -14,6 +15,7 @@ import { toSendTarget, toWalletPayment } from "./breezMap.ts";
 
 export function createWallet(): WalletAdapter {
   let sdk: BreezSdk | null = null;
+  let stableTokenId: string | null = null;
 
   const need = (): BreezSdk => {
     if (!sdk) throw new NotConnectedError();
@@ -21,12 +23,21 @@ export function createWallet(): WalletAdapter {
   };
 
   return {
-    async connect({ mnemonic, apiKey, storageDir }: ConnectOptions) {
+    async connect({ mnemonic, apiKey, storageDir, stable }: ConnectOptions) {
       if (!apiKey) throw new MissingApiKeyError();
       if (sdk) return;
       const breez = await loadBreez();
       const config = breez.defaultConfig("mainnet");
       config.apiKey = apiKey;
+      if (stable) {
+        stableTokenId = stable.tokenIdentifier;
+        config.stableBalanceConfig = {
+          tokens: [{ label: stable.sdkLabel, tokenIdentifier: stable.tokenIdentifier }],
+          maxSlippageBps: stable.maxSlippageBps,
+          ...(stable.activeByDefault ? { defaultActiveLabel: stable.sdkLabel } : {}),
+          ...(stable.thresholdSats !== undefined ? { thresholdSats: stable.thresholdSats } : {}),
+        };
+      }
       sdk = await breez.connect({ config, seed: { type: "mnemonic", mnemonic }, storageDir });
     },
 
@@ -41,7 +52,16 @@ export function createWallet(): WalletAdapter {
 
     async getBalances() {
       const info = await need().getInfo({ ensureSynced: false });
-      const out: { sats: number; lastSyncedAt?: number; syncError?: string } = { sats: info.balanceSats };
+      const out: Balances = { sats: info.balanceSats };
+      const token = stableTokenId ? info.tokenBalances.get(stableTokenId) : undefined;
+      if (token && stableTokenId) {
+        out.stable = {
+          tokenIdentifier: stableTokenId,
+          ticker: token.tokenMetadata.ticker,
+          decimals: token.tokenMetadata.decimals,
+          amount: token.balance,
+        };
+      }
       if (info.lastSyncedAt !== undefined) out.lastSyncedAt = info.lastSyncedAt;
       if (info.lastSyncError) out.syncError = info.lastSyncError.message;
       return out;
@@ -99,11 +119,31 @@ export function createWallet(): WalletAdapter {
       return rate.value;
     },
 
+    async stableMinSats(tokenIdentifier) {
+      const limits = await need().fetchConversionLimits({ conversionType: { type: "fromBitcoin" }, tokenIdentifier });
+      return limits.minFromAmount === undefined ? undefined : Number(limits.minFromAmount);
+    },
+
+    async stableActive() {
+      return (await need().getUserSettings()).stableBalanceActiveLabel !== undefined;
+    },
+
+    async setStableActive(active, sdkLabel) {
+      await need().updateUserSettings({
+        stableBalanceActiveLabel: active ? { type: "set", label: sdkLabel } : { type: "unset" },
+      });
+    },
+
     async onEvent(listener: (e: WalletEvent) => void) {
       const s = need();
       const id = await s.addEventListener({
         onEvent: (e) => {
           if (e.type === "synced") listener({ kind: "synced" });
+          else if (e.type === "stableBalanceConversionFailed") {
+            const ev: WalletEvent = { kind: "stableConversionFailed", conversion: e.conversion, error: e.error };
+            if (e.retryInSecs !== undefined) ev.retryInSecs = e.retryInSecs;
+            listener(ev);
+          }
           else if (e.type === "paymentSucceeded" || e.type === "paymentPending" || e.type === "paymentFailed") {
             listener({ kind: "payment", payment: toWalletPayment(e.payment) });
           }

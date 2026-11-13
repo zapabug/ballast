@@ -1,31 +1,71 @@
+// Wallet home: balances (STB-04), conversion status (STB-05), today's sales, and the way to each screen.
+import { useEffect, useState } from "react";
 import { Redirect, router } from "expo-router";
 import { useWallet } from "@/state/WalletContext";
 import { useLedger } from "@/state/LedgerContext";
+import { useEurRate } from "@/rates/useEurRate";
 import { dayTotal } from "@/ledger/rules";
 import { isoInZone, dayOf } from "@/ledger/time";
-import { formatEur } from "@/pos/convert";
+import { formatEur, satsToEurCents } from "@/pos/convert";
+import { tokenToUsdCents, usdCentsToEurCents } from "@/stable/math";
+import type { ConversionState } from "@/wallet/adapter";
+import { STABLE_DISPLAY_LABEL } from "@/config/numbers";
 import { useNow } from "@/ui/useNow";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { Big, Body, Button, ErrorText, Screen, Title } from "@/ui/kit";
 
+const CONVERSION_TEXT: Record<ConversionState, string> = {
+  pending: "Converting to dollars…",
+  completed: "Converted to dollars",
+  failed: "Conversion failed",
+  refundNeeded: "Conversion failed; a refund is needed",
+  refunded: "Conversion failed; refunded",
+};
+
 export default function Home() {
   const guard = useReadyGuard();
-  const { connected, connectError, balances, storagePersisted, reconnect } = useWallet();
+  const { wallet, connected, connectError, balances, storagePersisted, reconnect, conversionFailure, subscribe } = useWallet();
   const { sales } = useLedger();
-  const now = useNow(60_000);
+  const { rate } = useEurRate();
+  const now = useNow();
+  const [lastConversion, setLastConversion] = useState<ConversionState | null>(null);
+
+  // STB-05: the latest conversion status from the payment list, kept current by payment events.
+  useEffect(() => {
+    if (!connected) return;
+    let live = true;
+    wallet.listPayments(20).then((ps) => {
+      const p = ps.find((x) => x.conversion);
+      if (live && p?.conversion) setLastConversion(p.conversion);
+    });
+    const off = subscribe((e) => {
+      if (e.kind === "payment" && e.payment.conversion) setLastConversion(e.payment.conversion);
+    });
+    return () => {
+      live = false;
+      off();
+    };
+  }, [connected, wallet, subscribe]);
+
   if (guard) return <Redirect href={guard} />;
   const today = dayTotal(sales, dayOf(isoInZone(now)));
+  const usdCents = balances?.stable ? tokenToUsdCents(balances.stable.amount, balances.stable.decimals) : 0;
+  const retryIn = conversionFailure?.retryAtMs ? Math.max(0, Math.round((conversionFailure.retryAtMs - now) / 1000)) : null;
 
   return (
     <Screen>
-      {storagePersisted === false ? (
-        <Body tone="warn">This browser may delete your wallet. Keep your 12 words safe.</Body>
-      ) : null}
+      {storagePersisted === false ? <Body tone="warn">This browser may delete your wallet. Keep your 12 words safe.</Body> : null}
       <Title>Balance</Title>
       {connected && balances ? (
         <>
-          <Big>{balances.sats.toLocaleString("en")} sats</Big>
-          {balances.lastSyncedAt ? <Body tone="muted">Synced {new Date(balances.lastSyncedAt * 1000).toLocaleTimeString()}</Body> : null}
+          <Big>{`${STABLE_DISPLAY_LABEL} ${formatEur(usdCents)}`}</Big>
+          {rate?.usdPerBtc ? <Body tone="muted">{`≈ €${formatEur(usdCentsToEurCents(usdCents, rate.eurPerBtc, rate.usdPerBtc))}`}</Body> : null}
+          <Body>{`${balances.sats.toLocaleString("en")} sats${rate ? ` ≈ €${formatEur(satsToEurCents(balances.sats, rate.eurPerBtc))}` : ""}`}</Body>
+          {rate ? <Body tone="muted">{`Rate ${rate.eurPerBtc.toLocaleString("en")} €/BTC, ${new Date(rate.fetchedAtMs).toLocaleTimeString()}`}</Body> : null}
+          {lastConversion ? <Body tone={lastConversion === "completed" ? "good" : lastConversion === "pending" ? "muted" : "bad"}>{CONVERSION_TEXT[lastConversion]}</Body> : null}
+          {conversionFailure ? (
+            <ErrorText error={`Conversion failed: ${conversionFailure.error}${retryIn !== null ? ` (retry in ${retryIn} s)` : ""}`} />
+          ) : null}
           <ErrorText error={balances.syncError} />
         </>
       ) : connectError ? (
@@ -40,6 +80,7 @@ export default function Home() {
       <Button label="Charge (POS)" onPress={() => router.push("/pos")} />
       <Button kind="plain" label="Receive sats" onPress={() => router.push("/receive")} disabled={!connected} />
       <Button kind="plain" label="Send" onPress={() => router.push("/send")} disabled={!connected} />
+      <Button kind="plain" label="Settings" onPress={() => router.push("/settings")} />
     </Screen>
   );
 }

@@ -11,6 +11,7 @@ export function toWalletPayment(p: Payment): WalletPayment {
     feesSats: Number(p.fees),
     timestamp: p.timestamp,
   };
+  if (p.conversionDetails) out.conversion = p.conversionDetails.status;
   const d = p.details;
   if (d?.type === "lightning") {
     out.paymentHash = d.htlcDetails.paymentHash;

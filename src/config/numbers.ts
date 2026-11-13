@@ -35,3 +35,10 @@ export const LABEL_MAX_CHARS = 40;
 export const LEDGER_SWEEP_SECS = 15;
 /** How many recent wallet payments are matched against open sales when reconciling. */
 export const RECONCILE_PAYMENT_LIMIT = 200;
+
+/** STB-06 The stable token: USDB on mainnet, id copied from Breez's Stable Balance docs on 2026-11-13. */
+export const STABLE_TOKEN_ID = "btkn1xgrvjwey5ngcagvap2dzzvsy4uk8ua9x69k82dwvt5e7ef9drm9qztux87";
+/** The SDK's own key for the token (Breez docs use "USDB"). */
+export const STABLE_SDK_LABEL = "USDB";
+/** STB-06 What the merchant sees. */
+export const STABLE_DISPLAY_LABEL = "USD";

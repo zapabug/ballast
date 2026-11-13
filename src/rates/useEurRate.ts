@@ -11,7 +11,8 @@ export function useEurRate() {
 
   const refresh = useCallback(async (): Promise<EurRate | null> => {
     try {
-      const r = { eurPerBtc: await wallet.fiatRate("EUR"), fetchedAtMs: Date.now() };
+      const [eur, usd] = await Promise.all([wallet.fiatRate("EUR"), wallet.fiatRate("USD").catch(() => undefined)]);
+      const r: EurRate = { eurPerBtc: eur, fetchedAtMs: Date.now(), ...(usd ? { usdPerBtc: usd } : {}) };
       setRate(r);
       setError(null);
       return r;

@@ -2,5 +2,6 @@
   "source": "https://mempool.space/api/v1/prices",
   "note": "Real EUR/BTC price captured 2026-11-13 for the M2-EC1 rounding test. Not a Breez SDK response: the box has no Breez API key (see planning.md).",
   "time": 1794540904,
-  "eurPerBtc": 62638
+  "eurPerBtc": 62638,
+  "usdPerBtc": 69259
 }

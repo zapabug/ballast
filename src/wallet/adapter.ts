@@ -1,18 +1,41 @@
 // ARC-03: every wallet call goes through this interface. Screens never import a Breez package.
 // It grows per milestone: M1 = connect, balances, receive, send; later milestones add stable and LNURL.
 
+export interface StableConfig {
+  tokenIdentifier: string;
+  /** The SDK's key for the token. */
+  sdkLabel: string;
+  /** STB-01: active for a new wallet; the merchant's later choice (setStableActive) overrides it. */
+  activeByDefault: boolean;
+  thresholdSats?: number;
+  maxSlippageBps: number;
+}
+
 export interface ConnectOptions {
   mnemonic: string;
   apiKey: string;
   /** Storage name for the SDK's own data (ARC-08). */
   storageDir: string;
+  stable?: StableConfig;
+}
+
+export interface TokenHolding {
+  tokenIdentifier: string;
+  ticker: string;
+  decimals: number;
+  amount: bigint;
 }
 
 export interface Balances {
   sats: number;
+  /** The configured stable token, if the wallet holds any. */
+  stable?: TokenHolding;
   lastSyncedAt?: number;
   syncError?: string;
 }
+
+/** STB-05: the SDK's conversion statuses. */
+export type ConversionState = "pending" | "completed" | "failed" | "refundNeeded" | "refunded";
 
 export interface CreatedInvoice {
   bolt11: string;
@@ -32,6 +55,8 @@ export interface WalletPayment {
   timestamp: number;
   paymentHash?: string;
   description?: string;
+  /** Set when this payment involved a stable conversion. */
+  conversion?: ConversionState;
 }
 
 export type SendTarget =
@@ -48,7 +73,8 @@ export interface PreparedSend {
 
 export type WalletEvent =
   | { kind: "payment"; payment: WalletPayment }
-  | { kind: "synced" };
+  | { kind: "synced" }
+  | { kind: "stableConversionFailed"; conversion: "perReceive" | "autoConvert" | "deactivation"; error: string; retryInSecs?: number };
 
 export interface WalletAdapter {
   connect(options: ConnectOptions): Promise<void>;
@@ -62,6 +88,12 @@ export interface WalletAdapter {
   listPayments(limit: number): Promise<WalletPayment[]>;
   /** NUM-01: price of 1 BTC in `currency` (e.g. "EUR") from the wallet's rate source. */
   fiatRate(currency: string): Promise<number>;
+  /** STB-02: the conversion protocol's minimum, in sats, for converting to the token. */
+  stableMinSats(tokenIdentifier: string): Promise<number | undefined>;
+  /** STB-03: whether Stable Balance is active now (SDK user setting). */
+  stableActive(): Promise<boolean>;
+  /** STB-03: turn it on or off; off converts the token balance back to sats (SDK). */
+  setStableActive(active: boolean, sdkLabel: string): Promise<void>;
   onEvent(listener: (event: WalletEvent) => void): Promise<() => Promise<void>>;
 }
 

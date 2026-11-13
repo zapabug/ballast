@@ -3,6 +3,8 @@ import { RATE_MAX_AGE_SECS } from "../config/numbers.ts";
 
 export interface EurRate {
   eurPerBtc: number;
+  /** For the approximate EUR value of the USD stable balance (STB-04); absent if the SDK had none. */
+  usdPerBtc?: number;
   /** When we fetched it (the SDK gives no rate timestamp). */
   fetchedAtMs: number;
 }

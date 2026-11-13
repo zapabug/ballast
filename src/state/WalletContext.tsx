@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createWallet } from "@/wallet/breez";
 import type { Balances, WalletAdapter, WalletEvent } from "@/wallet/adapter";
+import { readStableThreshold } from "@/settings/stable";
+import { STABLE_DEFAULT_ON, STABLE_MAX_SLIPPAGE_BPS, STABLE_SDK_LABEL, STABLE_TOKEN_ID } from "@/config/numbers";
 import { openSeed, readStage, requestPersistentStorage, setStage, storeSeed } from "@/keys/vault";
 import { isValidMnemonic, newMnemonic, normalizeMnemonic } from "@/keys/mnemonic";
 import { BREEZ_API_KEY, BREEZ_STORAGE_DIR } from "@/config/env";
@@ -19,6 +21,10 @@ interface WalletState {
   storagePersisted: boolean | null;
   /** Only set between create and a passed backup check. */
   pendingMnemonic: string | null;
+  /** STB-05: the last conversion failure the SDK reported, until a later sync clears it. */
+  conversionFailure: { error: string; retryAtMs?: number } | null;
+  /** Reconnects with the current Stable Balance settings (e.g. a new threshold). */
+  applyStableSettings(): Promise<void>;
   create(pin: string): Promise<void>;
   confirmBackup(): Promise<void>;
   restore(words: string, pin: string): Promise<void>;
@@ -39,6 +45,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [balances, setBalances] = useState<Balances | null>(null);
   const [storagePersisted, setStoragePersisted] = useState<boolean | null>(null);
   const [pendingMnemonic, setPendingMnemonic] = useState<string | null>(null);
+  const [conversionFailure, setConversionFailure] = useState<{ error: string; retryAtMs?: number } | null>(null);
   const listeners = useRef(new Set<(e: WalletEvent) => void>());
   const seedForConnect = useRef<string | null>(null);
 
@@ -55,12 +62,28 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const connectWith = useCallback(
     async (mnemonic: string) => {
       setConnectError(null);
+      // Kept for this unlocked session only, so settings changes can reconnect (the SDK holds it too).
       seedForConnect.current = mnemonic;
       try {
-        await wallet.connect({ mnemonic, apiKey: BREEZ_API_KEY, storageDir: BREEZ_STORAGE_DIR });
-        seedForConnect.current = null; // connected: the SDK has what it needs, drop our copy
+        const threshold = await readStableThreshold();
+        await wallet.connect({
+          mnemonic,
+          apiKey: BREEZ_API_KEY,
+          storageDir: BREEZ_STORAGE_DIR,
+          stable: {
+            tokenIdentifier: STABLE_TOKEN_ID,
+            sdkLabel: STABLE_SDK_LABEL,
+            activeByDefault: STABLE_DEFAULT_ON,
+            maxSlippageBps: STABLE_MAX_SLIPPAGE_BPS,
+            ...(threshold ? { thresholdSats: threshold.sats } : {}),
+          },
+        });
         await wallet.onEvent((e) => {
           listeners.current.forEach((l) => l(e));
+          if (e.kind === "stableConversionFailed") {
+            setConversionFailure({ error: e.error, ...(e.retryInSecs !== undefined ? { retryAtMs: Date.now() + e.retryInSecs * 1000 } : {}) });
+          }
+          if (e.kind === "payment" && e.payment.conversion === "completed") setConversionFailure(null);
           if (e.kind === "payment" || e.kind === "synced") void refreshBalances();
         });
         setConnected(true);
@@ -80,6 +103,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     balances,
     storagePersisted,
     pendingMnemonic,
+    conversionFailure,
+    async applyStableSettings() {
+      const words = seedForConnect.current;
+      if (!words) return;
+      setConnected(false);
+      await wallet.disconnect();
+      await connectWith(words);
+    },
     async create(pin) {
       const words = newMnemonic();
       await storeSeed(words, pin);

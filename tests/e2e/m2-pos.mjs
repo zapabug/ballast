@@ -21,6 +21,7 @@ const pins = page.locator('input[type="password"]');
 await pins.nth(0).fill(PIN);
 await pins.nth(1).fill(PIN);
 await page.getByRole("button", { name: "Restore" }).click();
+await page.getByRole("button", { name: "Continue with the minimum for now" }).filter({ visible: true }).click();
 const charge = visible(page.getByRole("button", { name: "Charge" }));
 await charge.waitFor();
 

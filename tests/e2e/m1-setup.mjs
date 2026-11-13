@@ -63,6 +63,9 @@ console.log("ok  KEY-03: wrong answer shows the words again");
 
 await page.getByRole("button", { name: "I wrote them down" }).filter({ visible: true }).click();
 await answerCheck(page, words);
+await page.getByText("When to switch to dollars").filter({ visible: true }).waitFor();
+console.log("ok  STB-02: setup asks for the Stable Balance threshold");
+await page.getByRole("button", { name: "Continue with the minimum for now" }).filter({ visible: true }).click();
 await page.getByRole("button", { name: "Charge" }).filter({ visible: true }).waitFor();
 console.log("ok  M1-EC3: create → backup check → ready (lands on the POS)");
 await page.getByRole("button", { name: "Wallet" }).filter({ visible: true }).click();
@@ -91,6 +94,19 @@ await page.getByRole("button", { name: "Unlock" }).click();
 await page.getByRole("button", { name: "Charge" }).filter({ visible: true }).waitFor();
 console.log("ok  unlock: wrong PIN refused, right PIN opens");
 
+// KEY-04 / STB-07: settings shows the USDB note, and the backup words need the PIN.
+await page.getByRole("button", { name: "Wallet" }).filter({ visible: true }).click();
+await page.getByRole("button", { name: "Settings" }).filter({ visible: true }).click();
+await page.getByText("Held as USDB, a dollar token issued by Brale. Swaps run through Flashnet.").filter({ visible: true }).waitFor();
+const pinField = page.locator('input[type="password"]').filter({ visible: true });
+await pinField.fill("111111");
+await page.getByRole("button", { name: "Show backup words" }).filter({ visible: true }).click();
+await page.getByText("Wrong PIN").filter({ visible: true }).waitFor();
+await pinField.fill(PIN);
+await page.getByRole("button", { name: "Show backup words" }).filter({ visible: true }).click();
+await page.getByText(phrase).filter({ visible: true }).waitFor();
+console.log("ok  KEY-04: backup words shown only with the right PIN; STB-07 note present");
+
 // --- restore in a fresh browser (M1-EC6, BEH-01) ---
 const ctxB = await browser.newContext();
 const pageB = await ctxB.newPage();
@@ -101,6 +117,7 @@ const pinsB = pageB.locator('input[type="password"]');
 await pinsB.nth(0).fill(PIN);
 await pinsB.nth(1).fill(PIN);
 await pageB.getByRole("button", { name: "Restore" }).click();
+await pageB.getByRole("button", { name: "Continue with the minimum for now" }).filter({ visible: true }).click();
 await pageB.getByRole("button", { name: "Charge" }).filter({ visible: true }).waitFor();
 console.log("ok  M1-EC6 (UI part): restore goes straight to the POS; balance match needs the API key");
 
