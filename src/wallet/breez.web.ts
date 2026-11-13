@@ -1,0 +1,110 @@
+// Breez SDK (Spark) adapter for the web build, on the WASM package (docs/01).
+import type { BreezSdk, PrepareSendPaymentResponse } from "@breeztech/breez-sdk-spark/web";
+import { loadBreez } from "./breez-loader.web";
+import {
+  MissingApiKeyError,
+  NotConnectedError,
+  type ConnectOptions,
+  type PreparedSend,
+  type SendTarget,
+  type WalletAdapter,
+  type WalletEvent,
+} from "./adapter.ts";
+import { toSendTarget, toWalletPayment } from "./breezMap.ts";
+
+export function createWallet(): WalletAdapter {
+  let sdk: BreezSdk | null = null;
+
+  const need = (): BreezSdk => {
+    if (!sdk) throw new NotConnectedError();
+    return sdk;
+  };
+
+  return {
+    async connect({ mnemonic, apiKey, storageDir }: ConnectOptions) {
+      if (!apiKey) throw new MissingApiKeyError();
+      if (sdk) return;
+      const breez = await loadBreez();
+      const config = breez.defaultConfig("mainnet");
+      config.apiKey = apiKey;
+      sdk = await breez.connect({ config, seed: { type: "mnemonic", mnemonic }, storageDir });
+    },
+
+    async disconnect() {
+      if (!sdk) return;
+      const s = sdk;
+      sdk = null;
+      await s.disconnect();
+    },
+
+    isConnected: () => sdk !== null,
+
+    async getBalances() {
+      const info = await need().getInfo({ ensureSynced: false });
+      const out: { sats: number; lastSyncedAt?: number; syncError?: string } = { sats: info.balanceSats };
+      if (info.lastSyncedAt !== undefined) out.lastSyncedAt = info.lastSyncedAt;
+      if (info.lastSyncError) out.syncError = info.lastSyncError.message;
+      return out;
+    },
+
+    async createInvoice({ amountSats, description, expirySecs }) {
+      const s = need();
+      const res = await s.receivePayment({
+        paymentMethod: { type: "bolt11Invoice", description, amountSats, expirySecs },
+      });
+      const parsed = await s.parse(res.paymentRequest);
+      if (parsed.type !== "bolt11Invoice") throw new Error(`SDK returned a ${parsed.type}, not a BOLT11 invoice`);
+      return {
+        bolt11: res.paymentRequest,
+        paymentHash: parsed.paymentHash,
+        feeSats: Number(res.fee),
+        expiresAt: parsed.timestamp + parsed.expiry,
+      };
+    },
+
+    async parseTarget(input: string): Promise<SendTarget> {
+      const raw = input.trim();
+      return toSendTarget(await need().parse(raw), raw);
+    },
+
+    async prepareSend(target, amountSats): Promise<PreparedSend> {
+      if (target.kind !== "bolt11") throw new Error(`Can't pay a ${target.type}`);
+      const req: Parameters<BreezSdk["prepareSendPayment"]>[0] = {
+        paymentRequest: { type: "input", input: target.bolt11 },
+      };
+      if (target.amountSats === undefined) {
+        if (!amountSats) throw new Error("This invoice has no amount; enter one.");
+        req.amount = BigInt(amountSats);
+      }
+      const prepared = await need().prepareSendPayment(req);
+      const m = prepared.paymentMethod;
+      const feeSats = m.type === "bolt11Invoice" ? m.lightningFeeSats + (m.sparkTransferFeeSats ?? 0) : 0;
+      return { target, amountSats: Number(prepared.amount), feeSats, handle: prepared };
+    },
+
+    async send(prepared) {
+      const res = await need().sendPayment({ prepareResponse: prepared.handle as PrepareSendPaymentResponse });
+      return toWalletPayment(res.payment);
+    },
+
+    async listPayments(limit) {
+      const res = await need().listPayments({ limit });
+      return res.payments.map(toWalletPayment);
+    },
+
+    async onEvent(listener: (e: WalletEvent) => void) {
+      const s = need();
+      const id = await s.addEventListener({
+        onEvent: (e) => {
+          if (e.type === "synced") listener({ kind: "synced" });
+          else if (e.type === "paymentSucceeded" || e.type === "paymentPending" || e.type === "paymentFailed") {
+            listener({ kind: "payment", payment: toWalletPayment(e.payment) });
+          }
+        },
+      });
+      return async () => {
+        await s.removeEventListener(id);
+      };
+    },
+  };
+}

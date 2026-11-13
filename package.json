@@ -1,0 +1,51 @@
+{
+  "name": "bacon-wallet",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "web": "expo start --web",
+    "android": "expo start --android",
+    "build:web": "expo export --platform web",
+    "typecheck": "tsc --noEmit",
+    "lint": "expo lint",
+    "test": "node --test 'tests/**/*.test.ts'",
+    "postinstall": "node scripts/copy-breez-wasm.mjs",
+    "check:seed": "node scripts/check-seed-safety.mjs",
+    "e2e:serve": "node tests/e2e/serve.mjs 8765",
+    "e2e:m1": "node tests/e2e/m1-setup.mjs http://127.0.0.1:8765"
+  },
+  "dependencies": {
+    "@breeztech/breez-sdk-spark": "0.28.4",
+    "@scure/bip39": "2.4.0",
+    "expo": "58.0.25",
+    "expo-clipboard": "58.0.4",
+    "expo-constants": "58.0.16",
+    "expo-crypto": "58.0.8",
+    "expo-file-system": "58.0.13",
+    "expo-linking": "58.0.17",
+    "expo-router": "58.0.31",
+    "expo-secure-store": "58.0.3",
+    "expo-sharing": "58.0.23",
+    "expo-sqlite": "58.0.17",
+    "expo-status-bar": "58.0.5",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-qrcode-svg": "6.3.54",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-screens": "4.30.1",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "0.21.4"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-expo": "58.0.4",
+    "playwright-core": "1.58.2",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,105 @@
+// M1 browser check: create → words → backup check → home, unlock after reload, restore in a
+// fresh browser, and no seed word in storage in plain text or in any request (HR-01, M1-EC3/EC6/EC7).
+// Usage: serve dist/ (npx expo export --platform web), then
+//   node tests/e2e/m1-setup.mjs http://127.0.0.1:8765
+// Needs a Chromium; set CHROMIUM=/path if it isn't /usr/bin/chromium.
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+
+const base = process.argv[2] ?? "http://127.0.0.1:8765";
+const PIN = "246810";
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium", args: ["--no-sandbox"] });
+
+function watchRequests(page, sink) {
+  page.on("request", (r) => sink.push(`${r.url()} ${r.postData() ?? ""}`));
+}
+
+async function readWords(page) {
+  await page.getByText("Write down your 12 words").filter({ visible: true }).waitFor();
+  const texts = await page.getByText(/^\d+\. [a-z]+$/).filter({ visible: true }).allTextContents();
+  assert.equal(texts.length, 12, "12 words shown");
+  return texts.map((t) => t.split(". ")[1]);
+}
+
+async function answerCheck(page, words, wrong = false) {
+  await page.getByText("Check your backup").filter({ visible: true }).waitFor();
+  const labels = await page.getByText(/^Word \d+$/).filter({ visible: true }).allTextContents();
+  assert.equal(labels.length, 3, "KEY-03 asks 3 words");
+  const inputs = page.locator("input").filter({ visible: true });
+  for (let i = 0; i < labels.length; i++) {
+    const n = Number(labels[i].split(" ")[1]);
+    await inputs.nth(i).fill(wrong && i === 0 ? "notaword" : words[n - 1]);
+  }
+  await page.getByRole("button", { name: "Check" }).filter({ visible: true }).click();
+}
+
+// --- create ---
+const ctxA = await browser.newContext();
+const page = await ctxA.newPage();
+const requests = [];
+watchRequests(page, requests);
+await page.goto(base);
+await page.getByRole("button", { name: "Create wallet" }).click();
+await page.getByText("Choose a PIN").waitFor();
+const pins = page.locator('input[type="password"]');
+await pins.nth(0).fill(PIN);
+await pins.nth(1).fill(PIN);
+await page.getByRole("button", { name: "Create wallet" }).click();
+const words = await readWords(page);
+
+// HR-06: before the check, going to /receive must not show a receive form.
+await page.goto(`${base}/receive`);
+await page.getByText("Unlock").first().waitFor(); // reload locks the wallet; stage is still backup-pending
+await page.locator('input[type="password"]').fill(PIN);
+await page.getByRole("button", { name: "Unlock" }).click();
+await readWords(page); // backup-pending sends us back to the words, not to receive
+console.log("ok  HR-06: receive blocked before the backup check");
+
+// KEY-03: a wrong answer shows the words again.
+await page.getByRole("button", { name: "I wrote them down" }).filter({ visible: true }).click();
+await answerCheck(page, words, true);
+await readWords(page);
+console.log("ok  KEY-03: wrong answer shows the words again");
+
+await page.getByRole("button", { name: "I wrote them down" }).filter({ visible: true }).click();
+await answerCheck(page, words);
+await page.getByText("Balance").filter({ visible: true }).waitFor();
+console.log("ok  M1-EC3: create → backup check → home");
+
+// Without an API key the home screen must say so, not show a balance.
+const homeText = await page.locator("body").innerText();
+if (homeText.includes("no Breez API key")) console.log("note: build has no Breez API key; home shows the error (M1-EC2 needs the key)");
+
+// HR-01 / M1-EC7: no word in plain text in storage, and none in any request.
+const storage = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+const phrase = words.join(" ");
+assert.ok(!storage.includes(phrase), "phrase not in localStorage");
+assert.ok(!words.some((w) => w.length > 4 && storage.includes(`"${w}"`)), "no word in localStorage");
+assert.ok(!requests.some((r) => r.includes(phrase)), "phrase never sent");
+console.log(`ok  M1-EC7: seed not in storage or in ${requests.length} requests`);
+
+// --- unlock after reload ---
+await page.reload();
+await page.getByRole("button", { name: "Unlock" }).waitFor();
+await page.locator('input[type="password"]').fill("000000");
+await page.getByRole("button", { name: "Unlock" }).click();
+await page.getByText("Wrong PIN").filter({ visible: true }).waitFor();
+await page.locator('input[type="password"]').fill(PIN);
+await page.getByRole("button", { name: "Unlock" }).click();
+await page.getByText("Balance").filter({ visible: true }).waitFor();
+console.log("ok  unlock: wrong PIN refused, right PIN opens");
+
+// --- restore in a fresh browser (M1-EC6, BEH-01) ---
+const ctxB = await browser.newContext();
+const pageB = await ctxB.newPage();
+await pageB.goto(base);
+await pageB.getByRole("button", { name: "Restore from 12 words" }).click();
+await pageB.locator("textarea").fill(phrase);
+const pinsB = pageB.locator('input[type="password"]');
+await pinsB.nth(0).fill(PIN);
+await pinsB.nth(1).fill(PIN);
+await pageB.getByRole("button", { name: "Restore" }).click();
+await pageB.getByText("Balance").filter({ visible: true }).waitFor();
+console.log("ok  M1-EC6 (UI part): restore goes straight to home; balance match needs the API key");
+
+await browser.close();

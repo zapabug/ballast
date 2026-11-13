@@ -1,0 +1,32 @@
+// Every number the app uses, mirrored from docs/02-behavior-model.md (HR-08).
+// If this file and docs/02 disagree, docs/02 wins and this file is wrong.
+
+/** NUM-01 Rate source. */
+export const RATE_SOURCE = "breez" as const;
+/** NUM-02 Invoice expiry, seconds. */
+export const INVOICE_EXPIRY_SECS = 300;
+/** NUM-03 Rate refresh while the POS screen is open, seconds. */
+export const RATE_REFRESH_SECS = 60;
+/** NUM-04 Max rate age to create an invoice, seconds. */
+export const RATE_MAX_AGE_SECS = 600;
+/** NUM-06 Smallest charge, EUR cents. */
+export const MIN_CHARGE_EUR_CENTS = 10;
+/** NUM-08 Stable Balance default for a new wallet. */
+export const STABLE_DEFAULT_ON = true;
+/** NUM-10 Stable slippage, basis points (SDK default). */
+export const STABLE_MAX_SLIPPAGE_BPS = 10;
+/** NUM-11 Wallet fee, percent. */
+export const WALLET_FEE_PERCENT = 0;
+/** NUM-13 Ledger time zone. */
+export const LEDGER_TIME_ZONE = "Atlantic/Madeira";
+/** NUM-15 Backup words. */
+export const BACKUP_WORD_COUNT = 12;
+
+/** KEY-03 Word positions asked in the backup check. */
+export const BACKUP_CHECK_WORDS = 3;
+/** KEY-02 Web seed encryption: PBKDF2-SHA256 iterations. */
+export const PIN_KDF_ITERATIONS = 600_000;
+/** KEY-02 PIN length (OPEN in docs; proposed default 6). */
+export const PIN_LENGTH = 6;
+/** POS-02 Item label max length. */
+export const LABEL_MAX_CHARS = 40;
