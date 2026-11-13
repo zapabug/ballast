@@ -3,16 +3,22 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import * as Crypto from "expo-crypto";
 import { useWallet } from "./WalletContext";
-import { loadSales, saveSale } from "@/ledger/store";
+import { loadCashouts, loadSales, saveCashout, saveSale } from "@/ledger/store";
+import { batchSales, failedCashout, sentCashout } from "@/cashout/rules";
 import { cancelled, draftSale, expireIfDue, invoiced, paid, type NewSaleInput } from "@/ledger/rules";
-import type { SaleRow } from "@/ledger/types";
+import type { Cashout, SaleRow } from "@/ledger/types";
 import type { WalletPayment } from "@/wallet/adapter";
 import { INVOICE_EXPIRY_SECS, LEDGER_SWEEP_SECS, RECONCILE_PAYMENT_LIMIT } from "@/config/numbers";
 import { invoiceDescription } from "@/pos/convert";
 
 interface LedgerState {
   sales: SaleRow[];
+  cashouts: Cashout[];
   loaded: boolean;
+  /** CSH-05: save a cash-out at `sending` before the payment goes out. */
+  startCashout(c: Cashout): Promise<void>;
+  /** Settles a cash-out from the wallet's answer; `sent` batches the sales (BEH-08). */
+  settleCashout(cashoutId: string, outcome: { status: "completed" | "pending" | "failed"; feeSats?: number; error?: string }): Promise<void>;
   /** Draft → invoice → invoiced; returns the sale and its BOLT11 invoice. */
   charge(input: Omit<NewSaleInput, "saleId" | "nowMs">): Promise<{ sale: SaleRow; bolt11: string }>;
   cancel(saleId: string): Promise<void>;
@@ -24,8 +30,16 @@ const Ctx = createContext<LedgerState | null>(null);
 export function LedgerProvider({ children }: { children: ReactNode }) {
   const { wallet, connected, subscribe } = useWallet();
   const [sales, setSales] = useState<SaleRow[]>([]);
+  const [cashouts, setCashouts] = useState<Cashout[]>([]);
   const [loaded, setLoaded] = useState(false);
   const byId = useRef(new Map<string, SaleRow>());
+  const cashoutsById = useRef(new Map<string, Cashout>());
+
+  const putCashout = useCallback(async (c: Cashout) => {
+    await saveCashout(c);
+    cashoutsById.current.set(c.cashout_id, c);
+    setCashouts([...cashoutsById.current.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)));
+  }, []);
 
   const put = useCallback(async (sale: SaleRow) => {
     await saveSale(sale);
@@ -34,21 +48,45 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    loadSales().then((rows) => {
+    Promise.all([loadSales(), loadCashouts()]).then(([rows, outs]) => {
       rows.forEach((r) => byId.current.set(r.sale_id, r));
+      outs.forEach((c) => cashoutsById.current.set(c.cashout_id, c));
       setSales(rows.sort((a, b) => b.created_at.localeCompare(a.created_at)));
+      setCashouts(outs.sort((a, b) => b.created_at.localeCompare(a.created_at)));
       setLoaded(true);
     });
   }, []);
 
+  const settleCashout = useCallback(
+    async (cashoutId: string, o: { status: "completed" | "pending" | "failed"; feeSats?: number; error?: string }) => {
+      const c = cashoutsById.current.get(cashoutId);
+      if (!c || c.status !== "sending" || o.status === "pending") return;
+      if (o.status === "failed") {
+        await putCashout(failedCashout(c, o.error ?? "Payment failed"));
+        return;
+      }
+      const done = sentCashout(c, o.feeSats ?? c.fee_sats);
+      await putCashout(done);
+      for (const s of batchSales([...byId.current.values()], done)) await put(s);
+    },
+    [put, putCashout],
+  );
+
   const applyPayment = useCallback(
     async (p: WalletPayment) => {
+      if (p.direction === "send" && p.paymentHash) {
+        // A cash-out that was still pending when send() returned.
+        for (const c of cashoutsById.current.values()) {
+          if (c.payment_hash === p.paymentHash && c.status === "sending") await settleCashout(c.cashout_id, { status: p.status, feeSats: p.feesSats });
+        }
+        return;
+      }
       if (p.direction !== "receive" || p.status !== "completed" || !p.paymentHash) return;
       for (const s of byId.current.values()) {
         if (s.payment_hash === p.paymentHash && s.status !== "paid") await put(paid(s, p.timestamp * 1000));
       }
     },
-    [put],
+    [put, settleCashout],
   );
 
   const sweep = useCallback(async () => {
@@ -59,7 +97,9 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     }
     if (!wallet.isConnected()) return;
     // Payments that arrived while the app was closed or the event was missed.
-    const open = [...byId.current.values()].some((s) => s.payment_hash && s.status !== "paid");
+    const open =
+      [...byId.current.values()].some((s) => s.payment_hash && s.status !== "paid") ||
+      [...cashoutsById.current.values()].some((c) => c.status === "sending");
     if (!open) return;
     for (const p of await wallet.listPayments(RECONCILE_PAYMENT_LIMIT)) await applyPayment(p);
   }, [wallet, put, applyPayment]);
@@ -80,7 +120,10 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const state: LedgerState = {
     sales,
+    cashouts,
     loaded,
+    startCashout: putCashout,
+    settleCashout,
     async charge(input) {
       const draft = draftSale({ ...input, saleId: Crypto.randomUUID(), nowMs: Date.now() });
       await put(draft);

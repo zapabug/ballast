@@ -78,6 +78,7 @@ export default function Home() {
       )}
       <Body>{`Today: ${today.count} paid sale${today.count === 1 ? "" : "s"}, €${formatEur(today.eurCents)}`}</Body>
       <Button label="Charge (POS)" onPress={() => router.push("/pos")} />
+      <Button kind="plain" label="Cash out" onPress={() => router.push("/cashout")} disabled={!connected} />
       <Button kind="plain" label="Receive sats" onPress={() => router.push("/receive")} disabled={!connected} />
       <Button kind="plain" label="Send" onPress={() => router.push("/send")} disabled={!connected} />
       <Button kind="plain" label="Settings" onPress={() => router.push("/settings")} />

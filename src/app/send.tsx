@@ -75,10 +75,12 @@ export default function Send() {
   }
 
   if (target) {
-    if (target.kind === "unsupported") {
+    if (target.kind !== "bolt11") {
       return (
         <Screen>
-          <ErrorText error={`This app can't pay a ${target.type} yet. Paste a Lightning invoice.`} />
+          <ErrorText
+            error={target.kind === "lnurl" ? "That's a Lightning address. Use Cash out to pay it." : `This app can't pay a ${target.type}. Paste a Lightning invoice.`}
+          />
           <Button kind="plain" label="Back" onPress={reset} />
         </Screen>
       );

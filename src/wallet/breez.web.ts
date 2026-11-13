@@ -1,5 +1,5 @@
 // Breez SDK (Spark) adapter for the web build, on the WASM package (docs/01).
-import type { BreezSdk, PrepareSendPaymentResponse } from "@breeztech/breez-sdk-spark/web";
+import type { BreezSdk, LnurlPayRequestDetails, PrepareLnurlPayResponse, PrepareSendPaymentResponse } from "@breeztech/breez-sdk-spark/web";
 import { loadBreez } from "./breez-loader.web";
 import {
   MissingApiKeyError,
@@ -11,7 +11,7 @@ import {
   type WalletAdapter,
   type WalletEvent,
 } from "./adapter.ts";
-import { toSendTarget, toWalletPayment } from "./breezMap.ts";
+import { toConversionQuote, toSendTarget, toWalletPayment } from "./breezMap.ts";
 
 export function createWallet(): WalletAdapter {
   let sdk: BreezSdk | null = null;
@@ -87,10 +87,34 @@ export function createWallet(): WalletAdapter {
       return toSendTarget(await need().parse(raw), raw);
     },
 
-    async prepareSend(target, amountSats): Promise<PreparedSend> {
+    async prepareSend(target, amountSats, feesIncluded): Promise<PreparedSend> {
+      const feePolicy = feesIncluded ? "feesIncluded" : "feesExcluded";
+      if (target.kind === "lnurl") {
+        if (!amountSats) throw new Error("Enter an amount.");
+        if (amountSats < target.minSats || amountSats > target.maxSats) {
+          throw new Error(`This address takes ${target.minSats.toLocaleString("en")} to ${target.maxSats.toLocaleString("en")} sats.`);
+        }
+        // No conversionOptions: the SDK adds the Stable Balance conversion itself (docs/04, CSH-04).
+        const prepared = await need().prepareLnurlPay({
+          amount: BigInt(amountSats),
+          payRequest: target.handle as LnurlPayRequestDetails,
+          feePolicy,
+        });
+        const out: PreparedSend = {
+          target,
+          amountSats: prepared.amountSats,
+          feeSats: prepared.feeSats,
+          paymentHash: prepared.invoiceDetails.paymentHash,
+          handle: { kind: "lnurl", prepared },
+        };
+        const conversion = toConversionQuote(prepared.conversionEstimate);
+        if (conversion) out.conversion = conversion;
+        return out;
+      }
       if (target.kind !== "bolt11") throw new Error(`Can't pay a ${target.type}`);
       const req: Parameters<BreezSdk["prepareSendPayment"]>[0] = {
         paymentRequest: { type: "input", input: target.bolt11 },
+        feePolicy,
       };
       if (target.amountSats === undefined) {
         if (!amountSats) throw new Error("This invoice has no amount; enter one.");
@@ -99,12 +123,22 @@ export function createWallet(): WalletAdapter {
       const prepared = await need().prepareSendPayment(req);
       const m = prepared.paymentMethod;
       const feeSats = m.type === "bolt11Invoice" ? m.lightningFeeSats + (m.sparkTransferFeeSats ?? 0) : 0;
-      return { target, amountSats: Number(prepared.amount), feeSats, handle: prepared };
+      const out: PreparedSend = {
+        target,
+        amountSats: Number(prepared.amount),
+        feeSats,
+        paymentHash: target.paymentHash,
+        handle: { kind: "send", prepared },
+      };
+      const conversion = toConversionQuote(prepared.conversionEstimate);
+      if (conversion) out.conversion = conversion;
+      return out;
     },
 
     async send(prepared) {
-      const res = await need().sendPayment({ prepareResponse: prepared.handle as PrepareSendPaymentResponse });
-      return toWalletPayment(res.payment);
+      const h = prepared.handle as { kind: "send"; prepared: PrepareSendPaymentResponse } | { kind: "lnurl"; prepared: PrepareLnurlPayResponse };
+      if (h.kind === "lnurl") return toWalletPayment((await need().lnurlPay({ prepareResponse: h.prepared })).payment);
+      return toWalletPayment((await need().sendPayment({ prepareResponse: h.prepared })).payment);
     },
 
     async listPayments(limit) {

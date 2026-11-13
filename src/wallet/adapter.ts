@@ -61,12 +61,35 @@ export interface WalletPayment {
 
 export type SendTarget =
   | { kind: "bolt11"; bolt11: string; amountSats?: number; description?: string; paymentHash: string; expiresAt: number }
+  | {
+      kind: "lnurl";
+      /** CSH-01: a Lightning address (name@domain) or a bare LNURL-pay. */
+      via: "lightning_address" | "lnurl";
+      /** The address, or the LNURL's domain when there is no address. */
+      display: string;
+      minSats: number;
+      maxSats: number;
+      /** Adapter-private pay request. */
+      handle: unknown;
+    }
   | { kind: "unsupported"; type: string };
+
+/** CSH-03: what the SDK will convert from the stable balance to make this payment. */
+export interface ConversionQuote {
+  /** Token base units taken from the stable balance. */
+  tokenIn: bigint;
+  /** Sats the conversion yields. */
+  satsOut: bigint;
+  /** Conversion fee, in the token's base units. */
+  fee: bigint;
+}
 
 export interface PreparedSend {
   target: SendTarget;
   amountSats: number;
   feeSats: number;
+  paymentHash: string;
+  conversion?: ConversionQuote;
   /** Adapter-private prepared request; screens pass it back to send() untouched. */
   handle: unknown;
 }
@@ -83,7 +106,8 @@ export interface WalletAdapter {
   getBalances(): Promise<Balances>;
   createInvoice(req: { amountSats: number; description: string; expirySecs: number }): Promise<CreatedInvoice>;
   parseTarget(input: string): Promise<SendTarget>;
-  prepareSend(target: SendTarget, amountSats?: number): Promise<PreparedSend>;
+  /** CSH-04: the SDK's prepare step. `feesIncluded` takes the fee out of the amount ("All", CSH-02). */
+  prepareSend(target: SendTarget, amountSats?: number, feesIncluded?: boolean): Promise<PreparedSend>;
   send(prepared: PreparedSend): Promise<WalletPayment>;
   listPayments(limit: number): Promise<WalletPayment[]>;
   /** NUM-01: price of 1 BTC in `currency` (e.g. "EUR") from the wallet's rate source. */
