@@ -5,7 +5,7 @@ import { createWallet } from "@/wallet/breez";
 import type { Balances, WalletAdapter, WalletEvent } from "@/wallet/adapter";
 import { readStableThreshold } from "@/settings/stable";
 import { STABLE_DEFAULT_ON, STABLE_MAX_SLIPPAGE_BPS, STABLE_SDK_LABEL, STABLE_TOKEN_ID } from "@/config/numbers";
-import { openSeed, readStage, requestPersistentStorage, setStage, storeSeed } from "@/keys/vault";
+import { confirmDeviceUnlock, openSeed, readStage, requestPersistentStorage, setStage, storeSeed } from "@/keys/vault";
 import { isValidMnemonic, newMnemonic, normalizeMnemonic } from "@/keys/mnemonic";
 import { BREEZ_API_KEY, BREEZ_STORAGE_DIR } from "@/config/env";
 
@@ -145,7 +145,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setStageState("ready");
       await connectWith(words);
     },
-    revealWords: (pin) => openSeed(pin),
+    async revealWords(pin) {
+      const words = await openSeed(pin);
+      if (!(await confirmDeviceUnlock())) throw new Error("Device unlock is needed to show the words.");
+      return words;
+    },
     refreshBalances,
     async reconnect() {
       if (seedForConnect.current) await connectWith(seedForConnect.current);

@@ -36,3 +36,8 @@ export async function requestPersistentStorage(): Promise<boolean> {
   if (await navigator.storage.persisted()) return true;
   return navigator.storage.persist();
 }
+
+/** KEY-04 on web: the PIN is the check (there is no device unlock to ask for). */
+export async function confirmDeviceUnlock(): Promise<boolean> {
+  return true;
+}

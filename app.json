@@ -30,7 +30,9 @@
       "expo-router",
       "expo-secure-store",
       "expo-sqlite",
-      "expo-sharing"
+      "expo-sharing",
+      "@breeztech/breez-sdk-spark-react-native",
+      "expo-local-authentication"
     ],
     "experiments": {
       "typedRoutes": false

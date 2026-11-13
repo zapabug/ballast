@@ -7,3 +7,5 @@ export declare function openSeed(pin: string): Promise<string>;
 export declare function forgetWallet(): Promise<void>;
 /** KEY-05: true when the browser promised not to evict our storage (always true on native). */
 export declare function requestPersistentStorage(): Promise<boolean>;
+/** KEY-04: device unlock before showing the words (Android); always true on web, where the PIN is the check. */
+export declare function confirmDeviceUnlock(): Promise<boolean>;
