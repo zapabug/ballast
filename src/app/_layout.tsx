@@ -6,7 +6,7 @@ export default function RootLayout() {
   return (
     <WalletProvider>
       <LedgerProvider>
-        <Stack screenOptions={{ headerShown: true, title: "Bacon Wallet" }} />
+        <Stack screenOptions={{ headerShown: true, title: "Ballast" }} />
       </LedgerProvider>
     </WalletProvider>
   );

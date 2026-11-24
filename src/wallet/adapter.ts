@@ -124,7 +124,7 @@ export interface WalletAdapter {
 
 export class MissingApiKeyError extends Error {
   constructor() {
-    super("This build has no Breez API key (EXPO_PUBLIC_BREEZ_API_KEY).");
+    super("This wallet has no Breez API key yet. Add one in Settings."); // FR-08
   }
 }
 

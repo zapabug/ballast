@@ -11,6 +11,17 @@ const SALE_HEADER = "sale_id,created_at,label,amount_eur_cents,sats,rate_eur_per
 const CASHOUT_HEADER = "cashout_id,created_at,target_kind,target_label,amount_sats,amount_eur_cents,rate_eur_per_btc,fee_sats,stable_converted_usd_cents,payment_hash,status,error";
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium", args: ["--no-sandbox"] });
+
+// FR-04: a build without a Breez key shows the key screen before Create/Restore. Returns true if it did.
+async function passKeyScreen(page) {
+  const keyTitle = page.getByText("Breez API key", { exact: true }).filter({ visible: true });
+  const start = page.getByText("Set up your wallet", { exact: true }).filter({ visible: true });
+  await keyTitle.or(start).first().waitFor();
+  if (!(await keyTitle.isVisible())) return false;
+  await page.getByRole("button", { name: "Add it later" }).filter({ visible: true }).click();
+  await start.waitFor();
+  return true;
+}
 const page = await (await browser.newContext({ acceptDownloads: true })).newPage();
 const v = (l) => l.filter({ visible: true });
 
@@ -18,6 +29,7 @@ const { generateMnemonic } = await import("@scure/bip39");
 const { wordlist } = await import("@scure/bip39/wordlists/english.js");
 const phrase = generateMnemonic(wordlist, 128);
 await page.goto(base);
+await passKeyScreen(page);
 await page.getByRole("button", { name: "Restore from 12 words" }).click();
 await page.locator("textarea").fill(phrase);
 const pins = page.locator('input[type="password"]');

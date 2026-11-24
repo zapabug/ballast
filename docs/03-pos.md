@@ -1,4 +1,4 @@
-# Bacon Wallet — 03 POS (charge a customer)
+# Ballast — 03 POS (charge a customer)
 
 The screen the merchant uses many times a day. It has to be fast and boring.
 

@@ -1,7 +1,7 @@
 // ARC-07 (web): ledger in IndexedDB. LED-01: records are put (insert or status update), never deleted.
 import type { Cashout, SaleRow } from "./types.ts";
 
-const DB = "bacon-ledger";
+const DB = "ballast-ledger";
 const VERSION = 1;
 let dbp: Promise<IDBDatabase> | null = null;
 

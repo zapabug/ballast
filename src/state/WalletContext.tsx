@@ -7,7 +7,8 @@ import { readStableThreshold } from "@/settings/stable";
 import { STABLE_DEFAULT_ON, STABLE_MAX_SLIPPAGE_BPS, STABLE_SDK_LABEL, STABLE_TOKEN_ID } from "@/config/numbers";
 import { confirmDeviceUnlock, openSeed, readStage, requestPersistentStorage, setStage, storeSeed } from "@/keys/vault";
 import { isValidMnemonic, newMnemonic, normalizeMnemonic } from "@/keys/mnemonic";
-import { BREEZ_API_KEY, BREEZ_STORAGE_DIR } from "@/config/env";
+import { BREEZ_STORAGE_DIR } from "@/config/env";
+import { resolveApiKey } from "@/settings/breezKey";
 
 export type Stage = "loading" | "none" | "locked" | "backup-pending" | "ready";
 
@@ -23,8 +24,8 @@ interface WalletState {
   pendingMnemonic: string | null;
   /** STB-05: the last conversion failure the SDK reported, until a later sync clears it. */
   conversionFailure: { error: string; retryAtMs?: number } | null;
-  /** Reconnects with the current Stable Balance settings (e.g. a new threshold). */
-  applyStableSettings(): Promise<void>;
+  /** Reconnects with the current settings (a new Stable Balance threshold or Breez API key). */
+  applySettings(): Promise<void>;
   create(pin: string): Promise<void>;
   confirmBackup(): Promise<void>;
   restore(words: string, pin: string): Promise<void>;
@@ -66,9 +67,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       seedForConnect.current = mnemonic;
       try {
         const threshold = await readStableThreshold();
+        const { key: apiKey } = await resolveApiKey(); // FR-03
         await wallet.connect({
           mnemonic,
-          apiKey: BREEZ_API_KEY,
+          apiKey,
           storageDir: BREEZ_STORAGE_DIR,
           stable: {
             tokenIdentifier: STABLE_TOKEN_ID,
@@ -104,7 +106,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     storagePersisted,
     pendingMnemonic,
     conversionFailure,
-    async applyStableSettings() {
+    async applySettings() {
       const words = seedForConnect.current;
       if (!words) return;
       setConnected(false);

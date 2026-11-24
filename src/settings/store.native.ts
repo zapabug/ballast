@@ -5,7 +5,7 @@ let dbp: Promise<SQLite.SQLiteDatabase> | null = null;
 
 function db(): Promise<SQLite.SQLiteDatabase> {
   dbp ??= (async () => {
-    const d = await SQLite.openDatabaseAsync("bacon-settings.db");
+    const d = await SQLite.openDatabaseAsync("ballast-settings.db");
     await d.execAsync("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);");
     return d;
   })();

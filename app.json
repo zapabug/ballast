@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "Bacon Wallet",
-    "slug": "bacon-wallet",
-    "scheme": "baconwallet",
+    "name": "Ballast",
+    "slug": "ballast",
+    "scheme": "ballast",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "world.atlantislabs.baconwallet",
+      "package": "world.atlantislabs.ballast",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -20,8 +20,8 @@
     "web": {
       "output": "single",
       "favicon": "./assets/favicon.png",
-      "name": "Bacon Wallet",
-      "shortName": "Bacon",
+      "name": "Ballast",
+      "shortName": "Ballast",
       "display": "standalone",
       "themeColor": "#1a1a1a",
       "backgroundColor": "#ffffff"

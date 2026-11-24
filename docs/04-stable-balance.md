@@ -1,4 +1,4 @@
-# Bacon Wallet — 04 Stable Balance
+# Ballast — 04 Stable Balance
 
 Uses Breez SDK Stable Balance as shipped. We don't write our own conversion logic.
 

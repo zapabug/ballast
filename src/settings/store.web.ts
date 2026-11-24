@@ -1,4 +1,4 @@
-const PREFIX = "bacon:setting:";
+const PREFIX = "ballast:setting:";
 
 export async function readSetting<T>(key: string): Promise<T | null> {
   const raw = localStorage.getItem(PREFIX + key);

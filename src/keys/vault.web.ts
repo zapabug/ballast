@@ -3,8 +3,8 @@ import { openSecret, sealSecret, type SealedSecret } from "./vaultCrypto.ts";
 
 type WalletStage = "none" | "backup-pending" | "ready";
 
-const VAULT_KEY = "bacon:vault";
-const STAGE_KEY = "bacon:stage";
+const VAULT_KEY = "ballast:vault";
+const STAGE_KEY = "ballast:stage";
 
 export async function readStage(): Promise<WalletStage> {
   if (!localStorage.getItem(VAULT_KEY)) return "none";

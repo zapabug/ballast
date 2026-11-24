@@ -10,6 +10,17 @@ const base = process.argv[2] ?? "http://127.0.0.1:8765";
 const PIN = "246810";
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium", args: ["--no-sandbox"] });
 
+// FR-04: a build without a Breez key shows the key screen before Create/Restore. Returns true if it did.
+async function passKeyScreen(page) {
+  const keyTitle = page.getByText("Breez API key", { exact: true }).filter({ visible: true });
+  const start = page.getByText("Set up your wallet", { exact: true }).filter({ visible: true });
+  await keyTitle.or(start).first().waitFor();
+  if (!(await keyTitle.isVisible())) return false;
+  await page.getByRole("button", { name: "Add it later" }).filter({ visible: true }).click();
+  await start.waitFor();
+  return true;
+}
+
 function watchRequests(page, sink) {
   page.on("request", (r) => sink.push(`${r.url()} ${r.postData() ?? ""}`));
 }
@@ -39,6 +50,8 @@ const page = await ctxA.newPage();
 const requests = [];
 watchRequests(page, requests);
 await page.goto(base);
+const noBuiltInKey = await passKeyScreen(page);
+console.log(noBuiltInKey ? "ok  FR-04: no key → key screen first; Add it later reaches Create/Restore" : "note: build has a Breez key; key screen skipped (FR-03)");
 await page.getByRole("button", { name: "Create wallet" }).click();
 await page.getByText("Choose a PIN").waitFor();
 const pins = page.locator('input[type="password"]');
@@ -98,6 +111,10 @@ console.log("ok  unlock: wrong PIN refused, right PIN opens");
 await page.getByRole("button", { name: "Wallet" }).filter({ visible: true }).click();
 await page.getByRole("button", { name: "Settings" }).filter({ visible: true }).click();
 await page.getByText("Held as USDB, a dollar token issued by Brale. Swaps run through Flashnet.").filter({ visible: true }).waitFor();
+if (noBuiltInKey) {
+  await page.getByText("No key yet. The wallet can’t connect without one.").filter({ visible: true }).waitFor();
+  console.log("ok  FR-07: settings says no key is in use");
+}
 const pinField = page.locator('input[type="password"]').filter({ visible: true });
 await pinField.fill("111111");
 await page.getByRole("button", { name: "Show backup words" }).filter({ visible: true }).click();
@@ -111,6 +128,7 @@ console.log("ok  KEY-04: backup words shown only with the right PIN; STB-07 note
 const ctxB = await browser.newContext();
 const pageB = await ctxB.newPage();
 await pageB.goto(base);
+await passKeyScreen(pageB);
 await pageB.getByRole("button", { name: "Restore from 12 words" }).click();
 await pageB.locator("textarea").fill(phrase);
 const pinsB = pageB.locator('input[type="password"]');
@@ -120,5 +138,26 @@ await pageB.getByRole("button", { name: "Restore" }).click();
 await pageB.getByRole("button", { name: "Continue with the minimum for now" }).filter({ visible: true }).click();
 await pageB.getByRole("button", { name: "Charge" }).filter({ visible: true }).waitFor();
 console.log("ok  M1-EC6 (UI part): restore goes straight to the POS; balance match needs the API key");
+
+
+// --- save a key on the key screen (FR-04/FR-05/FR-06); no wallet is created, so nothing connects ---
+if (noBuiltInKey) {
+  const ctxC = await browser.newContext();
+  const pageC = await ctxC.newPage();
+  const logs = [];
+  pageC.on("console", (m) => logs.push(m.text()));
+  await pageC.goto(base);
+  await pageC.getByText("Breez API key", { exact: true }).filter({ visible: true }).waitFor();
+  const testKey = "e2e-not-a-real-key";
+  await pageC.locator("input").filter({ visible: true }).first().fill(" e2e-not-a-\nreal-key ");
+  await pageC.getByRole("button", { name: "Save key" }).filter({ visible: true }).click();
+  await pageC.getByText("Set up your wallet", { exact: true }).filter({ visible: true }).waitFor();
+  const saved = await pageC.evaluate(() => localStorage.getItem("ballast:setting:breez-api-key"));
+  assert.equal(saved, JSON.stringify(testKey), "FR-05: key saved with whitespace stripped");
+  await pageC.reload();
+  await pageC.getByText("Set up your wallet", { exact: true }).filter({ visible: true }).waitFor();
+  assert.ok(!logs.some((l) => l.includes(testKey)), "FR-06: key never logged");
+  console.log("ok  FR-05/FR-06: key saved cleaned, key screen not shown again, key not in console logs");
+}
 
 await browser.close();

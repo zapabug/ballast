@@ -6,7 +6,7 @@ let dbp: Promise<SQLite.SQLiteDatabase> | null = null;
 
 function db(): Promise<SQLite.SQLiteDatabase> {
   dbp ??= (async () => {
-    const d = await SQLite.openDatabaseAsync("bacon-ledger.db");
+    const d = await SQLite.openDatabaseAsync("ballast-ledger.db");
     await d.execAsync(
       "CREATE TABLE IF NOT EXISTS sales (sale_id TEXT PRIMARY KEY NOT NULL, row TEXT NOT NULL);" +
         "CREATE TABLE IF NOT EXISTS cashouts (cashout_id TEXT PRIMARY KEY NOT NULL, row TEXT NOT NULL);",

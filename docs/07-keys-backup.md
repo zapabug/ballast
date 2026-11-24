@@ -1,7 +1,9 @@
-# Bacon Wallet — 07 Keys, setup and backup
+# Ballast — 07 Keys, setup and backup
 
 ## Setup flow
 
+0. Only when the app has no Breez API key: the **Breez API key** screen (feat-first-run
+   FR-04). **Save key** or **Add it later**.
 1. First screen: **Create wallet** or **Restore from 12 words**.
 2. Create: the app generates 12 words (NUM-15) and shows them, then asks the merchant to
    pick 3 random words to confirm (KEY-03). The wallet is then `ready`.

@@ -7,9 +7,9 @@ import { WrongPinError } from "./vaultCrypto";
 
 type WalletStage = "none" | "backup-pending" | "ready";
 
-const SEED_KEY = "bacon.seed";
-const PIN_KEY = "bacon.pin";
-const STAGE_KEY = "bacon.stage";
+const SEED_KEY = "ballast.seed";
+const PIN_KEY = "ballast.pin";
+const STAGE_KEY = "ballast.stage";
 const OPTS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 
 function hex(bytes: Uint8Array): string {

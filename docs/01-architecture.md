@@ -1,4 +1,4 @@
-# Bacon Wallet — 01 Architecture
+# Ballast — 01 Architecture
 
 ## Stack
 
@@ -52,7 +52,7 @@ src/
 ## Data flow
 
 ```
-Customer wallet ──Lightning──▶ Bacon Wallet (Spark, merchant keys)
+Customer wallet ──Lightning──▶ Ballast (Spark, merchant keys)
                                    │  Stable Balance (SDK): sats → USDB
                                    ▼
                               USDB balance
@@ -74,6 +74,7 @@ Ledger (device): sale lines + cash-out batches ──CSV──▶ accountant
 
 ## Config and secrets
 
-- **ARC-09** The Breez API key comes from the environment at build time (`.env`, never
+- **ARC-09** The Breez API key can come from the environment at build time (`.env`, never
   committed). It ends up inside the app bundle, as with any Breez app; that's expected and
-  it isn't a user secret.
+  it isn't a user secret. A build without one asks the merchant for their own key at setup
+  and stores it as a device setting (feat-first-run FR-03..FR-07).

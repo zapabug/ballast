@@ -1,13 +1,13 @@
-# Bacon Wallet — 05 Cash-out
+# Ballast — 05 Cash-out
 
-The merchant turns their balance into EUR by paying their offramp. Bacon Wallet doesn't
+The merchant turns their balance into EUR by paying their offramp. Ballast doesn't
 know or care which offramp it is (zapa 2026-11-13: "any Lightning invoice").
 
 ## Flow
 
 1. The merchant opens their offramp (Bringin, Kraken, …) and gets a Lightning invoice
    there, or a Lightning address.
-2. In Bacon Wallet they tap **Cash out**, then scan or paste it (CSH-01).
+2. In Ballast they tap **Cash out**, then scan or paste it (CSH-01).
 3. They see the amount, the fee and what gets converted from stable (CSH-03), then tap
    **Send**.
 4. The wallet pays. On success, every unbatched paid sale joins this cash-out (BEH-08).

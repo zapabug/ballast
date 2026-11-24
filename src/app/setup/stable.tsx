@@ -21,7 +21,7 @@ function parseEur(text: string): number | null {
 export default function StableThresholdScreen() {
   const guard = useReadyGuard();
   const { from } = useLocalSearchParams<{ from?: string }>();
-  const { wallet, connected, connectError, applyStableSettings } = useWallet();
+  const { wallet, connected, connectError, applySettings } = useWallet();
   const { rate, error: rateError } = useEurRate();
   const [minSats, setMinSats] = useState<number | undefined>(undefined);
   const [minError, setMinError] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export default function StableThresholdScreen() {
     setError(null);
     try {
       await writeStableThreshold({ eurCents: cents, sats, setAt: isoInZone(rate.fetchedAtMs) });
-      await applyStableSettings();
+      await applySettings();
       done();
     } catch (e) {
       setError(errorMessage(e));

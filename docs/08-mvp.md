@@ -1,4 +1,4 @@
-# Bacon Wallet — 08 MVP milestones
+# Ballast — 08 MVP milestones
 
 Web (PWA) first, Android second. Each milestone ends with machine checks plus a check by
 zapa on a real device with real sats (NUM-12). A milestone is `[x]` only after zapa

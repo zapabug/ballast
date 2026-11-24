@@ -1,11 +1,13 @@
 // Settings: Stable Balance on/off (STB-03), threshold, the USDB note (STB-07), backup words (KEY-04),
-// and the on-chain recovery note (KEY-07).
+// the Breez API key (feat-first-run FR-07) and the on-chain recovery note (KEY-07).
 import { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 import { Redirect, router, useFocusEffect } from "expo-router";
 import { useWallet } from "@/state/WalletContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { readStableThreshold, type StableThreshold } from "@/settings/stable";
+import { BREEZ_KEY_FORM, resolveApiKey, saveApiKey, type ApiKeySource } from "@/settings/breezKey";
+import { cleanApiKey } from "@/settings/apiKey";
 import { formatEur } from "@/pos/convert";
 import { PIN_LENGTH, STABLE_DISPLAY_LABEL, STABLE_SDK_LABEL } from "@/config/numbers";
 import { isValidPin } from "@/keys/vaultCrypto";
@@ -15,7 +17,7 @@ const EXIT_DOCS = "https://sdk-doc-spark.breez.technology/guide/recover_funds.ht
 
 export default function Settings() {
   const guard = useReadyGuard();
-  const { wallet, connected, revealWords } = useWallet();
+  const { wallet, connected, revealWords, applySettings } = useWallet();
   const [active, setActive] = useState<boolean | null>(null);
   const [threshold, setThreshold] = useState<StableThreshold | null>(null);
   const [confirmOff, setConfirmOff] = useState(false);
@@ -23,10 +25,15 @@ export default function Settings() {
   const [words, setWords] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [keySource, setKeySource] = useState<ApiKeySource | null>(null);
+  const [newKey, setNewKey] = useState("");
+  const [keyBusy, setKeyBusy] = useState(false);
+  const [keyError, setKeyError] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       void readStableThreshold().then(setThreshold);
+      void resolveApiKey().then((r) => setKeySource(r.source));
     }, []),
   );
 
@@ -52,6 +59,22 @@ export default function Settings() {
       setError(errorMessage(e));
     } finally {
       setBusy(false);
+    }
+  };
+
+  // FR-07: save, then reconnect so the new key is used right away. The field clears; the key isn't shown again.
+  const saveKey = async () => {
+    setKeyBusy(true);
+    setKeyError(null);
+    try {
+      await saveApiKey(newKey);
+      setNewKey("");
+      setKeySource("saved");
+      await applySettings();
+    } catch (e) {
+      setKeyError(errorMessage(e));
+    } finally {
+      setKeyBusy(false);
     }
   };
 
@@ -112,6 +135,21 @@ export default function Settings() {
           />
         </View>
       )}
+
+      <Title>Breez API key</Title>
+      <Body tone={keySource === "none" ? "warn" : "muted"}>
+        {keySource === "saved"
+          ? "Using the key you saved on this device."
+          : keySource === "built-in"
+            ? "Using the key built into this app."
+            : keySource === "none"
+              ? "No key yet. The wallet can’t connect without one."
+              : "Loading…"}
+      </Body>
+      <Field label={keySource === "none" ? "Your Breez API key" : "New Breez API key"} value={newKey} onChangeText={setNewKey} autoCapitalize="none" autoCorrect={false} />
+      <Button kind="plain" label="Save key" onPress={saveKey} busy={keyBusy} disabled={!cleanApiKey(newKey)} />
+      <Button kind="plain" label="Get a free key from Breez" onPress={() => void Linking.openURL(BREEZ_KEY_FORM)} />
+      <ErrorText error={keyError} />
 
       <Title>Recovery</Title>
       <Body tone="muted">Your 12 words can also recover your funds on-chain, without the Spark operators, through the Breez SDK’s unilateral exit.</Body>

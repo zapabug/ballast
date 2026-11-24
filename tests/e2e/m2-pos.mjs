@@ -8,6 +8,17 @@ import assert from "node:assert/strict";
 const base = process.argv[2] ?? "http://127.0.0.1:8765";
 const PIN = "135790";
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium", args: ["--no-sandbox"] });
+
+// FR-04: a build without a Breez key shows the key screen before Create/Restore. Returns true if it did.
+async function passKeyScreen(page) {
+  const keyTitle = page.getByText("Breez API key", { exact: true }).filter({ visible: true });
+  const start = page.getByText("Set up your wallet", { exact: true }).filter({ visible: true });
+  await keyTitle.or(start).first().waitFor();
+  if (!(await keyTitle.isVisible())) return false;
+  await page.getByRole("button", { name: "Add it later" }).filter({ visible: true }).click();
+  await start.waitFor();
+  return true;
+}
 const page = await (await browser.newContext()).newPage();
 const visible = (l) => l.filter({ visible: true });
 
@@ -15,6 +26,7 @@ const visible = (l) => l.filter({ visible: true });
 const { generateMnemonic } = await import("@scure/bip39");
 const { wordlist } = await import("@scure/bip39/wordlists/english.js");
 await page.goto(base);
+await passKeyScreen(page);
 await page.getByRole("button", { name: "Restore from 12 words" }).click();
 await page.locator("textarea").fill(generateMnemonic(wordlist, 128));
 const pins = page.locator('input[type="password"]');

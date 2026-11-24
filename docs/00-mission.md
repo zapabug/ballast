@@ -1,4 +1,4 @@
-# Bacon Wallet — 00 Mission
+# Ballast — 00 Mission
 
 _From the vibe-therapist brief, 2026-11-12/13. Research as of those dates._
 
@@ -9,7 +9,7 @@ and their rent are in EUR. Today the easy route is a payment company in the midd
 Swiss Bitcoin Pay, that converts and pays out by SEPA. That company needs a licence and
 KYC, and if it stops, the merchant stops taking bitcoin.
 
-Bacon Wallet is a free, self-custodial POS wallet for merchants:
+Ballast is a free, self-custodial POS wallet for merchants:
 
 1. The merchant types a price in EUR, and the customer pays sats over Lightning.
 2. Breez SDK Stable Balance turns the sats into a USD stable balance (USDB). The merchant

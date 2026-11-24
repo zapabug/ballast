@@ -1,4 +1,4 @@
-# Bacon Wallet — 06 Ledger and export
+# Ballast — 06 Ledger and export
 
 The ledger is what Swiss Bitcoin Pay gave merchants and a plain wallet doesn't. It lets
 the accountant match "this €47 deposit" to "these 14 coffees".

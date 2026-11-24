@@ -1,4 +1,4 @@
-# Bacon Wallet — 02 Behavior model
+# Ballast — 02 Behavior model
 
 ## Hard rules (never broken)
 
