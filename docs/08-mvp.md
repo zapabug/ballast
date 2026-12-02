@@ -95,4 +95,5 @@ adapter, seed in the Keystore, share-sheet export, APK.
 - Automatic cash-out.
 - P2P sales.
 - iOS.
-- Integration with Just Works (e.g. as a rail in justworks-business).
+- Integration with Just Works (e.g. as a rail in justworks-business): specced in
+  `docs/feat-justworks-ballast.md`.
