@@ -9,9 +9,8 @@ in the README.
 ## Name
 
 - **FR-01** The app is called **Ballast** for now (placeholder, chosen 2026-11-24; zapa
-  may rename it later). It replaces "Bacon Wallet" everywhere: app name, slug, URL scheme
-  `ballast`, Android package `world.atlantislabs.ballast`, storage names, docs. Bacon
-  wallet is a separate idea.
+  may rename it later). It replaces the earlier working name everywhere: app name, slug, URL scheme
+  `ballast`, Android package `world.atlantislabs.ballast`, storage names, docs.
 - **FR-02** No wallet has been installed under the old name, so storage keys and the
   package id are renamed without a migration.
 
@@ -49,4 +48,4 @@ in the README.
   reaches Create/Restore; the setup and M1 e2e flows still pass.
 - A key saved on the key screen or in Settings is used on the next connect, and the e2e
   run never finds the key in logs or the exported CSV.
-- No "bacon" left in the app, docs or storage names.
+- No trace of the earlier working name is left in the app, docs or storage names.
