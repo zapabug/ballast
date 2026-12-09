@@ -72,3 +72,4 @@
 | NUM-13 | Ledger time zone | Atlantic/Madeira, written as ISO 8601 with offset | PROPOSED |
 | NUM-14 | Money in the ledger | EUR as integer cents, sats as integers, rate as EUR per BTC with 2 decimals | PROPOSED |
 | NUM-15 | Backup words | 12 (BIP-39) | PROPOSED (matches the staff wallet in justworks-business) |
+| NUM-16 | Cash-out **All** reserve | 5% of the balance kept back for the network fee and the stable conversion (feat-cashout-amount, CA-03) | settled (zapa 2026-12-09) |

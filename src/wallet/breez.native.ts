@@ -204,8 +204,9 @@ export function createWallet(): WalletAdapter {
       return toSendTarget(await need().parse(raw, undefined), raw);
     },
 
-    async prepareSend(target, amountSats, feesIncluded): Promise<PreparedSend> {
-      const feePolicy = feesIncluded ? FeePolicy.FeesIncluded : FeePolicy.FeesExcluded;
+    async prepareSend(target, amountSats): Promise<PreparedSend> {
+      // CA-04: the recipient gets exactly the amount; the fee is paid on top.
+      const feePolicy = FeePolicy.FeesExcluded;
       if (target.kind === "lnurl") {
         if (!amountSats) throw new Error("Enter an amount.");
         if (amountSats < target.minSats || amountSats > target.maxSats) {

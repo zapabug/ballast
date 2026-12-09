@@ -1,5 +1,5 @@
 // Cash-out (docs/05): pay any Lightning invoice or Lightning address from the merchant's own offramp.
-// Paste → amount (EUR or All) → confirm with fee and stable conversion → send → record + batch.
+// Paste → amount (EUR or sats, or All less the NUM-16 reserve) → confirm with fee and stable conversion → send → record + batch.
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Redirect } from "expo-router";
@@ -10,10 +10,11 @@ import { useEurRate } from "@/rates/useEurRate";
 import { rateIsFresh } from "@/rates/fresh";
 import { eurCentsToSats, formatEur, satsToEurCents } from "@/pos/convert";
 import { tokenToUsdCents } from "@/stable/math";
-import { allAmountSats, sendingCashout, targetLabel } from "@/cashout/rules";
+import { allAmountSats, parseEurCents, parseSats, sendingCashout, targetLabel, type AmountUnit } from "@/cashout/rules";
 import { readSavedTargets, saveTarget, type SavedTarget } from "@/cashout/targets";
+import { readSetting, writeSetting } from "@/settings/store";
 import type { PreparedSend, SendTarget, WalletPayment } from "@/wallet/adapter";
-import { STABLE_DISPLAY_LABEL, STABLE_MAX_SLIPPAGE_BPS } from "@/config/numbers";
+import { CASHOUT_ALL_RESERVE_PERCENT, STABLE_DISPLAY_LABEL } from "@/config/numbers";
 import { useNow } from "@/ui/useNow";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { AdminGate } from "@/ui/AdminGate";
@@ -21,10 +22,8 @@ import { Big, Body, Button, ErrorText, Field, Screen, Title, errorMessage, usePa
 
 type Payable = Exclude<SendTarget, { kind: "unsupported" }>;
 
-function parseEur(text: string): number | null {
-  const m = /^\s*(\d+)(?:[.,](\d{1,2}))?\s*$/.exec(text);
-  return m ? Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0")) : null;
-}
+/** CA-02: the unit last used on this device. */
+const UNIT_KEY = "cashout-unit";
 
 function CashOutInner() {
   const guard = useReadyGuard();
@@ -37,7 +36,8 @@ function CashOutInner() {
   const [input, setInput] = useState("");
   const [savedName, setSavedName] = useState<string | undefined>(undefined);
   const [target, setTarget] = useState<Payable | null>(null);
-  const [eur, setEur] = useState("");
+  const [amountText, setAmountText] = useState("");
+  const [unit, setUnit] = useState<AmountUnit>("eur");
   const [all, setAll] = useState(false);
   const [prepared, setPrepared] = useState<PreparedSend | null>(null);
   const [result, setResult] = useState<{ payment: WalletPayment | null; cashoutId: string } | null>(null);
@@ -47,6 +47,9 @@ function CashOutInner() {
 
   useEffect(() => {
     void readSavedTargets().then(setSaved);
+    void readSetting<AmountUnit>(UNIT_KEY).then((u) => {
+      if (u === "eur" || u === "sats") setUnit(u);
+    });
   }, []);
 
   if (guard) return <Redirect href={guard} />;
@@ -71,7 +74,7 @@ function CashOutInner() {
     setInput("");
     setSavedName(undefined);
     setTarget(null);
-    setEur("");
+    setAmountText("");
     setAll(false);
     setPrepared(null);
     setResult(null);
@@ -162,13 +165,22 @@ function CashOutInner() {
     );
   }
 
-  // --- amount (CSH-02) ---
+  // --- amount (CA-01..CA-05; replaces CSH-02) ---
   if (target) {
     const fixed = target.kind === "bolt11" ? target.amountSats : undefined;
     const expired = target.kind === "bolt11" && target.expiresAt * 1000 < now;
-    const cents = parseEur(eur);
-    const allSats = allAmountSats(balances?.sats ?? 0, stableUsdCents, rate?.usdPerBtc, STABLE_MAX_SLIPPAGE_BPS);
-    const sats = fixed ?? (all ? allSats : cents && fresh ? eurCentsToSats(cents, rate.eurPerBtc) : 0);
+    const maxSats = target.kind === "lnurl" ? target.maxSats : undefined;
+    const allSats = allAmountSats(balances?.sats ?? 0, stableUsdCents, rate?.usdPerBtc, CASHOUT_ALL_RESERVE_PERCENT, maxSats);
+    const typedCents = unit === "eur" ? parseEurCents(amountText) : null;
+    const typedSats = unit === "sats" ? parseSats(amountText) : null;
+    const sats = fixed ?? (all ? allSats : typedSats ?? (typedCents && fresh ? eurCentsToSats(typedCents, rate.eurPerBtc) : 0));
+    const switchUnit = (u: AmountUnit) => {
+      if (u === unit) return;
+      setUnit(u);
+      setAmountText(""); // CA-02: switching clears what was typed; All stays selected
+      void writeSetting(UNIT_KEY, u);
+    };
+    const allText = unit === "sats" ? String(allSats) : fresh ? formatEur(satsToEurCents(allSats, rate.eurPerBtc)) : "";
     return (
       <Screen>
         <Title>Cash out</Title>
@@ -180,17 +192,27 @@ function CashOutInner() {
           </>
         ) : (
           <>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Button kind={unit === "eur" ? "primary" : "plain"} label="EUR" onPress={() => switchUnit("eur")} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button kind={unit === "sats" ? "primary" : "plain"} label="sats" onPress={() => switchUnit("sats")} />
+              </View>
+            </View>
             <Field
-              label="Amount (EUR)"
-              value={all ? (fresh ? formatEur(satsToEurCents(allSats, rate.eurPerBtc)) : "") : eur}
+              label={unit === "eur" ? "Amount (EUR)" : "Amount (sats)"}
+              value={all ? allText : amountText}
               onChangeText={(t) => {
                 setAll(false);
-                setEur(t);
+                setAmountText(t);
               }}
-              keyboardType="decimal-pad"
+              keyboardType={unit === "eur" ? "decimal-pad" : "number-pad"}
             />
             <Button kind="plain" label="All" onPress={() => setAll(true)} />
-            {sats > 0 ? <Body tone="muted">{`= ${sats.toLocaleString("en")} sats`}</Body> : null}
+            {all ? <Body tone="muted">{`Keeps about ${CASHOUT_ALL_RESERVE_PERCENT}% back for fees. What isn't used stays in your wallet.`}</Body> : null}
+            {sats > 0 && unit === "eur" ? <Body tone="muted">{`= ${sats.toLocaleString("en")} sats`}</Body> : null}
+            {sats > 0 && unit === "sats" && fresh ? <Body tone="muted">{`≈ €${formatEur(satsToEurCents(sats, rate.eurPerBtc))}`}</Body> : null}
             {target.kind === "lnurl" ? (
               <Body tone="muted">{`This address takes ${target.minSats.toLocaleString("en")} to ${target.maxSats.toLocaleString("en")} sats.`}</Body>
             ) : null}
@@ -203,7 +225,7 @@ function CashOutInner() {
           label="Continue"
           busy={busy}
           disabled={expired || !fresh || !(sats > 0)}
-          onPress={() => run(async () => setPrepared(await wallet.prepareSend(target, fixed === undefined ? sats : undefined, all && fixed === undefined)))}
+          onPress={() => run(async () => setPrepared(await wallet.prepareSend(target, fixed === undefined ? sats : undefined)))}
         />
         <Button kind="plain" label="Cancel" onPress={reset} />
       </Screen>

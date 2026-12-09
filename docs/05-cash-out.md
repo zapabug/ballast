@@ -21,7 +21,8 @@ know or care which offramp it is (zapa 2026-11-13: "any Lightning invoice").
 - **CSH-02** For a BOLT11 invoice that has an amount, that amount is used. For an
   amountless invoice or a Lightning address, the merchant enters EUR or taps **All**.
   **All** = the largest amount the wallet can send after fees, as reported by the SDK's
-  prepare step.
+  prepare step. *Replaced by feat-cashout-amount (CA-01..CA-06, 2026-12-09): EUR or
+  sats, and All keeps NUM-16 back for fees.*
 - **CSH-03** Before sending, the confirm screen must show:
   - amount in sats and EUR;
   - network fee;

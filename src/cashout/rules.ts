@@ -59,11 +59,28 @@ export function batchSales(sales: SaleRow[], cashout: Cashout): SaleRow[] {
 }
 
 /**
- * CSH-02 "All": the sats balance plus the stable balance's sats value at the USD rate, less the
- * stable slippage allowance. The SDK's prepare step (fees included) has the final word.
+ * CA-03 "All": the sats balance plus the stable balance's sats value at the USD rate, less the
+ * NUM-16 reserve that pays the fee and the conversion (CA-04), rounded down. Capped at `maxSats`
+ * (a Lightning address's limit) when given. With no USD rate the stable part can't be valued, so
+ * only the sats count.
  */
-export function allAmountSats(satsBalance: number, stableUsdCents: number, usdPerBtc: number | undefined, slippageBps: number): number {
-  if (stableUsdCents <= 0 || !usdPerBtc) return satsBalance;
-  const stableSats = Math.floor((stableUsdCents / 100 / usdPerBtc) * 1e8 * (1 - slippageBps / 10_000));
-  return satsBalance + Math.max(0, stableSats);
+export function allAmountSats(satsBalance: number, stableUsdCents: number, usdPerBtc: number | undefined, reservePercent: number, maxSats?: number): number {
+  const stableSats = stableUsdCents > 0 && usdPerBtc ? (stableUsdCents / 100 / usdPerBtc) * 1e8 : 0;
+  const all = Math.max(0, Math.floor((satsBalance + stableSats) * (1 - reservePercent / 100)));
+  return maxSats === undefined ? all : Math.min(all, maxSats);
+}
+
+/** CA-01: the cash-out amount's unit. */
+export type AmountUnit = "eur" | "sats";
+
+/** CA-01 EUR entry: "12", "12.3", "12,34" → cents; anything else → null. */
+export function parseEurCents(text: string): number | null {
+  const m = /^\s*(\d+)(?:[.,](\d{1,2}))?\s*$/.exec(text);
+  return m ? Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0")) : null;
+}
+
+/** CA-01 sats entry: whole sats only → number; anything else → null. */
+export function parseSats(text: string): number | null {
+  const m = /^\s*(\d+)\s*$/.exec(text);
+  return m ? Number(m[1]) : null;
 }

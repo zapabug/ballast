@@ -21,6 +21,8 @@ export const WALLET_FEE_PERCENT = 0;
 export const LEDGER_TIME_ZONE = "Atlantic/Madeira";
 /** NUM-15 Backup words. */
 export const BACKUP_WORD_COUNT = 12;
+/** NUM-16 Cash-out "All" keeps this share of the balance back for the network fee and the stable conversion, percent. */
+export const CASHOUT_ALL_RESERVE_PERCENT = 5;
 
 /** KEY-03 Word positions asked in the backup check. */
 export const BACKUP_CHECK_WORDS = 3;

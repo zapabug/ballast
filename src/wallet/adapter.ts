@@ -106,8 +106,8 @@ export interface WalletAdapter {
   getBalances(): Promise<Balances>;
   createInvoice(req: { amountSats: number; description: string; expirySecs: number }): Promise<CreatedInvoice>;
   parseTarget(input: string): Promise<SendTarget>;
-  /** CSH-04: the SDK's prepare step. `feesIncluded` takes the fee out of the amount ("All", CSH-02). */
-  prepareSend(target: SendTarget, amountSats?: number, feesIncluded?: boolean): Promise<PreparedSend>;
+  /** CSH-04: the SDK's prepare step. Fees are always on top of the amount (CA-04: "All" keeps NUM-16 back to pay them). */
+  prepareSend(target: SendTarget, amountSats?: number): Promise<PreparedSend>;
   send(prepared: PreparedSend): Promise<WalletPayment>;
   /** Newest first. */
   listPayments(limit: number, offset?: number): Promise<WalletPayment[]>;
