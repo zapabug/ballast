@@ -1,9 +1,10 @@
 // Restore from 12 words (BEH-01: straight to ready).
 import { useState } from "react";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useWallet } from "@/state/WalletContext";
 import { PIN_LENGTH } from "@/config/numbers";
 import { isValidPin } from "@/keys/vaultCrypto";
+import { useSetupGuard } from "@/ui/useReadyWallet";
 import { isValidMnemonic } from "@/keys/mnemonic";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
 
@@ -14,6 +15,7 @@ export default function Restore() {
   const [pin2, setPin2] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const guard = useSetupGuard(busy);
 
   const ok = isValidMnemonic(words) && isValidPin(pin, PIN_LENGTH) && pin === pin2;
 
@@ -28,6 +30,8 @@ export default function Restore() {
       setBusy(false);
     }
   };
+
+  if (guard) return <Redirect href={guard} />;
 
   return (
     <Screen>

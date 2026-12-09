@@ -1,9 +1,10 @@
 // Create: PIN first (KEY-02), then the words are made on this device (KEY-01).
 import { useState } from "react";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useWallet } from "@/state/WalletContext";
 import { PIN_LENGTH } from "@/config/numbers";
 import { isValidPin } from "@/keys/vaultCrypto";
+import { useSetupGuard } from "@/ui/useReadyWallet";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
 
 export default function Create() {
@@ -12,6 +13,7 @@ export default function Create() {
   const [pin2, setPin2] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const guard = useSetupGuard(busy);
 
   const ok = isValidPin(pin, PIN_LENGTH) && pin === pin2;
 
@@ -27,6 +29,8 @@ export default function Create() {
       setBusy(false);
     }
   };
+
+  if (guard) return <Redirect href={guard} />;
 
   return (
     <Screen>

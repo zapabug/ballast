@@ -1,15 +1,17 @@
 // FR-04: the Breez API key slot, shown before Create/Restore when the app has no key.
 import { useState } from "react";
 import { Linking } from "react-native";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { BREEZ_KEY_FORM, saveApiKey, skipKeyForNow } from "@/settings/breezKey";
 import { cleanApiKey } from "@/settings/apiKey";
+import { useSetupGuard } from "@/ui/useReadyWallet";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
 
 export default function SetupKey() {
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const guard = useSetupGuard();
 
   const save = async () => {
     setBusy(true);
@@ -23,6 +25,8 @@ export default function SetupKey() {
       setBusy(false);
     }
   };
+
+  if (guard) return <Redirect href={guard} />;
 
   return (
     <Screen>
