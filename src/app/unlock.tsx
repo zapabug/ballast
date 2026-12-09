@@ -1,3 +1,5 @@
+// PIN-08 only: a web wallet sealed before PIN-05 asks for its PIN once here, re-seals itself, and
+// never asks again. A wallet made after PIN-05 opens straight into the POS (PIN-01).
 import { useState } from "react";
 import { router } from "expo-router";
 import { useWallet } from "@/state/WalletContext";

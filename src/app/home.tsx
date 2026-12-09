@@ -12,6 +12,7 @@ import type { ConversionState } from "@/wallet/adapter";
 import { STABLE_DISPLAY_LABEL } from "@/config/numbers";
 import { useNow } from "@/ui/useNow";
 import { useReadyGuard } from "@/ui/useReadyWallet";
+import { AdminGate } from "@/ui/AdminGate";
 import { Big, Body, Button, ErrorText, Screen, Title } from "@/ui/kit";
 
 const CONVERSION_TEXT: Record<ConversionState, string> = {
@@ -22,7 +23,7 @@ const CONVERSION_TEXT: Record<ConversionState, string> = {
   refunded: "Conversion failed; refunded",
 };
 
-export default function Home() {
+function HomeView() {
   const guard = useReadyGuard();
   const { wallet, connected, connectError, balances, storagePersisted, reconnect, conversionFailure, subscribe } = useWallet();
   const { sales } = useLedger();
@@ -84,5 +85,14 @@ export default function Home() {
       <Button kind="plain" label="Ledger" onPress={() => router.push("/ledger")} />
       <Button kind="plain" label="Settings" onPress={() => router.push("/settings")} />
     </Screen>
+  );
+}
+
+/** PIN-03: the balance and the way to every admin screen sit behind the PIN. */
+export default function Home() {
+  return (
+    <AdminGate>
+      <HomeView />
+    </AdminGate>
   );
 }

@@ -1,11 +1,13 @@
-// Wallet stage machine (docs/02 "Wallet"): none → backup-pending → ready, plus "locked" while the
-// PIN hasn't been entered this session. The seed is held in memory only as long as it's needed.
+// Wallet stage machine (docs/02 "Wallet"): none → backup-pending → ready. "locked" survives only
+// for PIN-08: a web vault sealed before PIN-05, which asks for its PIN once and migrates itself.
+// PIN-01: the seed opens with no PIN, so a wallet starts straight into the POS; the PIN is the
+// admin gate (PIN-03). The seed is held in memory only as long as it's needed.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createWallet } from "@/wallet/breez";
 import type { Balances, WalletAdapter, WalletEvent } from "@/wallet/adapter";
 import { readStableThreshold } from "@/settings/stable";
 import { STABLE_DEFAULT_ON, STABLE_MAX_SLIPPAGE_BPS, STABLE_SDK_LABEL, STABLE_TOKEN_ID } from "@/config/numbers";
-import { confirmDeviceUnlock, openSeed, readStage, requestPersistentStorage, setStage, storeSeed } from "@/keys/vault";
+import { confirmDeviceUnlock, NeedsPinError, openSeed, readStage, requestPersistentStorage, setStage, storeSeed, verifyPin } from "@/keys/vault";
 import { isValidMnemonic, newMnemonic, normalizeMnemonic } from "@/keys/mnemonic";
 import { BREEZ_STORAGE_DIR } from "@/config/env";
 import { resolveApiKey } from "@/settings/breezKey";
@@ -29,8 +31,13 @@ interface WalletState {
   create(pin: string): Promise<void>;
   confirmBackup(): Promise<void>;
   restore(words: string, pin: string): Promise<void>;
+  /** PIN-08 only: opens a pre-PIN-05 web vault with its PIN and migrates it. Never needed otherwise. */
   unlock(pin: string): Promise<void>;
-  revealWords(pin: string): Promise<string>;
+  /** PIN-07: the gate has already checked the PIN; Android still asks for device unlock. */
+  revealWords(): Promise<string>;
+  /** PIN-03: true once the PIN has been entered this session. */
+  adminUnlocked: boolean;
+  verifyAdminPin(pin: string): Promise<boolean>;
   refreshBalances(): Promise<void>;
   reconnect(): Promise<void>;
   subscribe(listener: (e: WalletEvent) => void): () => void;
@@ -46,12 +53,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [balances, setBalances] = useState<Balances | null>(null);
   const [storagePersisted, setStoragePersisted] = useState<boolean | null>(null);
   const [pendingMnemonic, setPendingMnemonic] = useState<string | null>(null);
+  const [adminUnlocked, setAdminUnlocked] = useState(false); // PIN-03: this session only
   const [conversionFailure, setConversionFailure] = useState<{ error: string; retryAtMs?: number } | null>(null);
   const listeners = useRef(new Set<(e: WalletEvent) => void>());
   const seedForConnect = useRef<string | null>(null);
 
   useEffect(() => {
-    readStage().then((s) => setStageState(s === "none" ? "none" : "locked"));
     requestPersistentStorage().then(setStoragePersisted);
   }, []);
 
@@ -97,6 +104,35 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [wallet, refreshBalances],
   );
 
+  // PIN-01: open the wallet with no PIN and connect straight away. PIN-08: an old web vault asks
+  // for its PIN once (stage "locked" → /unlock) and migrates itself there.
+  useEffect(() => {
+    void (async () => {
+      try {
+        const s = await readStage();
+        if (s === "none") {
+          setStageState("none");
+          return;
+        }
+        const words = await openSeed();
+        if (s === "backup-pending") {
+          setPendingMnemonic(words);
+          setStageState("backup-pending");
+          return;
+        }
+        setStageState("ready");
+        await connectWith(words);
+      } catch (e) {
+        if (e instanceof NeedsPinError) {
+          setStageState("locked");
+          return;
+        }
+        setConnectError(e instanceof Error ? e.message : String(e));
+        setStageState("ready"); // the POS opens and shows the error (PIN-01: never a PIN prompt)
+      }
+    })();
+  }, [connectWith]);
+
   const state: WalletState = {
     stage,
     wallet,
@@ -137,6 +173,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       await connectWith(words);
     },
     async unlock(pin) {
+      // PIN-08: only a pre-PIN-05 web vault lands here; openSeed(pin) re-seals it and returns.
       const words = await openSeed(pin);
       const stored = await readStage();
       if (stored === "backup-pending") {
@@ -147,10 +184,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setStageState("ready");
       await connectWith(words);
     },
-    async revealWords(pin) {
-      const words = await openSeed(pin);
+    async revealWords() {
+      const words = await openSeed();
       if (!(await confirmDeviceUnlock())) throw new Error("Device unlock is needed to show the words.");
       return words;
+    },
+    adminUnlocked,
+    async verifyAdminPin(pin) {
+      const ok = await verifyPin(pin);
+      if (ok) setAdminUnlocked(true);
+      return ok;
     },
     refreshBalances,
     async reconnect() {

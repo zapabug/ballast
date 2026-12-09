@@ -1,9 +1,8 @@
 // KEY-02 (Android): the seed lives in Android Keystore-backed secure storage (expo-secure-store).
-// The PIN still locks the app; it is checked against a salted hash kept beside the seed.
+// The PIN locks the admin screens (PIN-03); it is checked against a salted hash kept beside the seed.
 import * as SecureStore from "expo-secure-store";
 import * as Crypto from "expo-crypto";
 import * as LocalAuthentication from "expo-local-authentication";
-import { WrongPinError } from "./vaultCrypto";
 
 type WalletStage = "none" | "backup-pending" | "ready";
 
@@ -11,6 +10,9 @@ const SEED_KEY = "ballast.seed";
 const PIN_KEY = "ballast.pin";
 const STAGE_KEY = "ballast.stage";
 const OPTS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
+
+/** PIN-08 is web-only: an Android vault is never PIN-sealed, so this is never thrown. */
+export class NeedsPinError extends Error {}
 
 function hex(bytes: Uint8Array): string {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -35,13 +37,20 @@ export async function storeSeed(mnemonic: string, pin: string): Promise<void> {
   await SecureStore.setItemAsync(SEED_KEY, mnemonic, OPTS);
 }
 
-export async function openSeed(pin: string): Promise<string> {
-  const stored = await SecureStore.getItemAsync(PIN_KEY, OPTS);
+/** PIN-01: the seed opens with no PIN; the Keystore still requires the device to be unlocked. */
+export async function openSeed(): Promise<string> {
   const seed = await SecureStore.getItemAsync(SEED_KEY, OPTS);
-  if (!stored || !seed) throw new Error("No wallet on this device.");
-  const [salt, hash] = stored.split(":");
-  if (!salt || (await pinHash(salt, pin)) !== hash) throw new WrongPinError();
+  if (!seed) throw new Error("No wallet on this device.");
   return seed;
+}
+
+/** PIN-03/PIN-04: the admin gate's check against the salted hash. */
+export async function verifyPin(pin: string): Promise<boolean> {
+  const stored = await SecureStore.getItemAsync(PIN_KEY, OPTS);
+  if (!stored) return false;
+  const [salt, hash] = stored.split(":");
+  if (!salt || !hash) return false;
+  return (await pinHash(salt, pin)) === hash;
 }
 
 export async function forgetWallet(): Promise<void> {

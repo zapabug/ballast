@@ -35,7 +35,8 @@ Nobody else holds it, there's no account, and Ballast charges no fee.
 1. **Breez API key:** paste the key from Breez's email and tap **Save key**. If you don't
    have it yet, tap **Add it later**. The wallet can't take or send payments until it has one.
 2. **Create wallet** (or **Restore from 12 words** if you already have a wallet).
-3. Choose a PIN. It unlocks the wallet each time you open it.
+3. Choose a PIN. The till never asks for it; the PIN opens the wallet's settings, balance
+   and the rest of the admin screens.
 4. Write down the 12 words, then answer the backup check.
 5. Choose when bitcoin should switch to dollars (the threshold), or keep the minimum.
 6. You're on the till. Type a price and tap **Charge**.

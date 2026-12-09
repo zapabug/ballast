@@ -3,11 +3,12 @@ import { useState } from "react";
 import { Redirect } from "expo-router";
 import { useWallet } from "@/state/WalletContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
+import { AdminGate } from "@/ui/AdminGate";
 import { useNow } from "@/ui/useNow";
 import type { PreparedSend, SendTarget, WalletPayment } from "@/wallet/adapter";
 import { Big, Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
 
-export default function Send() {
+function SendInner() {
   const guard = useReadyGuard();
   const { wallet, refreshBalances } = useWallet();
   const [input, setInput] = useState("");
@@ -116,5 +117,14 @@ export default function Send() {
       <ErrorText error={error} />
       <Button label="Continue" busy={busy} disabled={!input.trim()} onPress={() => run(async () => setTarget(await wallet.parseTarget(input)))} />
     </Screen>
+  );
+}
+
+/** PIN-03: sending moves money, so it sits behind the PIN. */
+export default function Send() {
+  return (
+    <AdminGate>
+      <SendInner />
+    </AdminGate>
   );
 }

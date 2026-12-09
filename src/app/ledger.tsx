@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { Redirect } from "expo-router";
 import { useLedger } from "@/state/LedgerContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
+import { AdminGate } from "@/ui/AdminGate";
 import { dayTotal } from "@/ledger/rules";
 import { dayOf, isoInZone } from "@/ledger/time";
 import { cashoutCheck } from "@/ledger/totals";
@@ -31,7 +32,7 @@ function SaleLine({ s }: { s: SaleRow }) {
   return <Body tone={tone}>{`${time}  €${formatEur(s.amount_eur_cents)}  ${s.sats.toLocaleString("en")} sats${s.label ? `  ${s.label}` : ""}${extra ? `  (${extra})` : ""}`}</Body>;
 }
 
-export default function Ledger() {
+function LedgerInner() {
   const guard = useReadyGuard();
   const { sales, cashouts } = useLedger();
   const c = usePalette();
@@ -107,5 +108,14 @@ export default function Ledger() {
         }}
       />
     </Screen>
+  );
+}
+
+/** PIN-03: the ledger is an admin screen, so it sits behind the PIN. */
+export default function Ledger() {
+  return (
+    <AdminGate>
+      <LedgerInner />
+    </AdminGate>
   );
 }

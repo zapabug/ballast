@@ -16,6 +16,7 @@ import type { PreparedSend, SendTarget, WalletPayment } from "@/wallet/adapter";
 import { STABLE_DISPLAY_LABEL, STABLE_MAX_SLIPPAGE_BPS } from "@/config/numbers";
 import { useNow } from "@/ui/useNow";
 import { useReadyGuard } from "@/ui/useReadyWallet";
+import { AdminGate } from "@/ui/AdminGate";
 import { Big, Body, Button, ErrorText, Field, Screen, Title, errorMessage, usePalette } from "@/ui/kit";
 
 type Payable = Exclude<SendTarget, { kind: "unsupported" }>;
@@ -25,7 +26,7 @@ function parseEur(text: string): number | null {
   return m ? Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0")) : null;
 }
 
-export default function CashOut() {
+function CashOutInner() {
   const guard = useReadyGuard();
   const { wallet, balances, refreshBalances } = useWallet();
   const { startCashout, settleCashout, cashouts } = useLedger();
@@ -241,5 +242,14 @@ export default function CashOut() {
         </Pressable>
       ))}
     </Screen>
+  );
+}
+
+/** PIN-03: cashing out moves money, so it sits behind the PIN. */
+export default function CashOut() {
+  return (
+    <AdminGate>
+      <CashOutInner />
+    </AdminGate>
   );
 }
