@@ -43,11 +43,18 @@ the default story and stable is the merchant's choice.
 - **JW-01** Ballast registers a Lightning address for the wallet through the Breez SDK's
   register-Lightning-address call (exact name checked in M-JW1; one address per domain on Breez's LNURL server) and shows
   it in Settings with **Copy**. The address is public; it is not a secret.
+  *Checked in M-JW1 (2026-12-09, SDK 0.28.4, web and React Native alike):
+  `registerLightningAddress({ username, description? })`, `checkLightningAddressAvailable({ username })`,
+  `getLightningAddress()`, `deleteLightningAddress()`. The SDK's default `lnurlDomain` on mainnet is
+  `breez.tips`, so an address is `<name>@breez.tips` with no extra config.*
 - **JW-02** Settings says where to use it: "Paste this in Just Works: Admin > Payments >
   Lightning address." Business needs no change; this is its existing `direct` rail.
 - **JW-03** Registering is on demand (the merchant taps **Get a Lightning address**), not at
   setup, so a merchant who never uses Just Works never touches Breez's LNURL server. The
   username is chosen by the merchant; if taken, the app says so and lets them pick another.
+  The tap is saved on the device. Before it, Settings asks Breez nothing; after it, Settings
+  looks up the wallet's address (so a restored wallet finds the one it already has) and,
+  if there is none, asks for a name and shows `<name>@<domain>` as it's typed.
 - **JW-04** ARC-05 stays: the only servers involved are Breez's (SDK, Spark operators,
   LNURL server). The address is Breez-hosted. The Settings text names Breez as the host of
   the address.

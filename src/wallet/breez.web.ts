@@ -15,6 +15,7 @@ import { toConversionQuote, toSendTarget, toWalletPayment } from "./breezMap.ts"
 
 export function createWallet(): WalletAdapter {
   let sdk: BreezSdk | null = null;
+  let lnurlDomain: string | undefined;
   let stableTokenId: string | null = null;
 
   const need = (): BreezSdk => {
@@ -28,6 +29,7 @@ export function createWallet(): WalletAdapter {
       if (sdk) return;
       const breez = await loadBreez();
       const config = breez.defaultConfig("mainnet");
+      lnurlDomain = config.lnurlDomain;
       config.apiKey = apiKey;
       if (stable) {
         stableTokenId = stable.tokenIdentifier;
@@ -140,6 +142,24 @@ export function createWallet(): WalletAdapter {
       const h = prepared.handle as { kind: "send"; prepared: PrepareSendPaymentResponse } | { kind: "lnurl"; prepared: PrepareLnurlPayResponse };
       if (h.kind === "lnurl") return toWalletPayment((await need().lnurlPay({ prepareResponse: h.prepared })).payment);
       return toWalletPayment((await need().sendPayment({ prepareResponse: h.prepared })).payment);
+    },
+
+    async lightningAddress() {
+      const info = await need().getLightningAddress();
+      return info ? { address: info.lightningAddress, username: info.username } : undefined;
+    },
+
+    lightningAddressDomain() {
+      return lnurlDomain;
+    },
+
+    async lightningAddressAvailable(username) {
+      return need().checkLightningAddressAvailable({ username });
+    },
+
+    async registerLightningAddress(username) {
+      const info = await need().registerLightningAddress({ username });
+      return { address: info.lightningAddress, username: info.username };
     },
 
     async listPayments(limit, offset) {

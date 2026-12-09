@@ -94,6 +94,12 @@ export interface PreparedSend {
   handle: unknown;
 }
 
+/** JW-01: the wallet's Lightning address, hosted on Breez's LNURL server (JW-04). Public, not a secret. */
+export interface LightningAddress {
+  address: string;
+  username: string;
+}
+
 export type WalletEvent =
   | { kind: "payment"; payment: WalletPayment }
   | { kind: "synced" }
@@ -119,6 +125,14 @@ export interface WalletAdapter {
   stableActive(): Promise<boolean>;
   /** STB-03: turn it on or off; off converts the token balance back to sats (SDK). */
   setStableActive(active: boolean, sdkLabel: string): Promise<void>;
+  /** JW-01: the Lightning address registered for this wallet, if any. Asks Breez's LNURL server (JW-03: only after the merchant opted in). */
+  lightningAddress(): Promise<LightningAddress | undefined>;
+  /** JW-03: the domain an address gets (the SDK's LNURL domain), known once connected. */
+  lightningAddressDomain(): string | undefined;
+  /** JW-03: whether `username` is still free on Breez's LNURL server. */
+  lightningAddressAvailable(username: string): Promise<boolean>;
+  /** JW-01: register `username` as this wallet's Lightning address. */
+  registerLightningAddress(username: string): Promise<LightningAddress>;
   onEvent(listener: (event: WalletEvent) => void): Promise<() => Promise<void>>;
 }
 

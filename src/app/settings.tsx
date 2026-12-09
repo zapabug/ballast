@@ -1,15 +1,18 @@
 // Settings (PIN-03: behind the PIN): Stable Balance on/off (STB-03), threshold, the USDB note
-// (STB-07), backup words (KEY-04 / PIN-07), the Breez API key (feat-first-run FR-07) and the
-// on-chain recovery note (KEY-07).
+// (STB-07), the Lightning address for Just Works (JW-01..04), backup words (KEY-04 / PIN-07),
+// the Breez API key (feat-first-run FR-07) and the on-chain recovery note (KEY-07).
 import { useCallback, useEffect, useState } from "react";
 import { Linking } from "react-native";
 import { Redirect, router, useFocusEffect } from "expo-router";
+import * as Clipboard from "expo-clipboard";
 import { useWallet } from "@/state/WalletContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { AdminGate } from "@/ui/AdminGate";
 import { readStableThreshold, type StableThreshold } from "@/settings/stable";
 import { BREEZ_KEY_FORM, resolveApiKey, saveApiKey, type ApiKeySource } from "@/settings/breezKey";
 import { cleanApiKey } from "@/settings/apiKey";
+import { readAddressAsked, writeAddressAsked } from "@/settings/lightningAddress";
+import type { LightningAddress } from "@/wallet/adapter";
 import { formatEur } from "@/pos/convert";
 import { STABLE_DISPLAY_LABEL, STABLE_SDK_LABEL } from "@/config/numbers";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
@@ -29,13 +32,34 @@ function SettingsInner() {
   const [newKey, setNewKey] = useState("");
   const [keyBusy, setKeyBusy] = useState(false);
   const [keyError, setKeyError] = useState<string | null>(null);
+  const [addrAsked, setAddrAsked] = useState<boolean | null>(null);
+  /** undefined = not loaded yet, null = this wallet has none. */
+  const [addr, setAddr] = useState<LightningAddress | null | undefined>(undefined);
+  const [username, setUsername] = useState("");
+  const [addrBusy, setAddrBusy] = useState(false);
+  const [addrError, setAddrError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       void readStableThreshold().then(setThreshold);
       void resolveApiKey().then((r) => setKeySource(r.source));
+      void readAddressAsked().then(setAddrAsked);
     }, []),
   );
+
+  // JW-03: Breez's LNURL server is asked only once the merchant opted in on this device.
+  useEffect(() => {
+    if (!connected || !addrAsked) return;
+    let live = true;
+    wallet
+      .lightningAddress()
+      .then((a) => live && setAddr(a ?? null))
+      .catch((e) => live && setAddrError(errorMessage(e)));
+    return () => {
+      live = false;
+    };
+  }, [connected, addrAsked, wallet]);
 
   useEffect(() => {
     if (!connected) return;
@@ -78,6 +102,22 @@ function SettingsInner() {
     }
   };
 
+  // JW-03: the merchant picks the name; a taken name says so and they pick another.
+  const registerAddress = async () => {
+    const name = username.trim();
+    setAddrBusy(true);
+    setAddrError(null);
+    try {
+      if (!(await wallet.lightningAddressAvailable(name))) throw new Error("That name is taken. Pick another.");
+      setAddr(await wallet.registerLightningAddress(name));
+      setUsername("");
+    } catch (e) {
+      setAddrError(errorMessage(e));
+    } finally {
+      setAddrBusy(false);
+    }
+  };
+
   return (
     <Screen>
       <Title>Stable balance</Title>
@@ -110,6 +150,50 @@ function SettingsInner() {
       <Button kind="plain" label="Change threshold" onPress={() => router.push("/setup/stable?from=settings")} disabled={!connected} />
       <Body tone="muted">Held as USDB, a dollar token issued by Brale. Swaps run through Flashnet.</Body>
       <ErrorText error={error} />
+
+      <Title>Lightning address</Title>
+      {addr ? (
+        <>
+          <Body>{addr.address}</Body>
+          <Button
+            kind="plain"
+            label={copied ? "Copied" : "Copy"}
+            onPress={async () => {
+              await Clipboard.setStringAsync(addr.address);
+              setCopied(true);
+            }}
+          />
+          <Body tone="muted">{"Paste this in Just Works: Admin > Payments > Lightning address."}</Body>
+          <Body tone="muted">Breez hosts this address. Payments to it go into this wallet.</Body>
+        </>
+      ) : !addrAsked ? (
+        <>
+          <Body tone="muted">For Just Works bills: an address guests can pay that goes into this wallet. Breez hosts it.</Body>
+          <Button
+            kind="plain"
+            label="Get a Lightning address"
+            disabled={!connected || addrAsked === null}
+            onPress={async () => {
+              await writeAddressAsked();
+              setAddrAsked(true);
+            }}
+          />
+        </>
+      ) : !connected ? (
+        <Body tone="muted">Connect to get your address.</Body>
+      ) : addr === undefined ? (
+        addrError ? null : <Body tone="muted">Loading…</Body>
+      ) : (
+        <>
+          <Field label="Pick a name for your address" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
+          {wallet.lightningAddressDomain() ? (
+            <Body tone="muted">{`Your address will be ${username.trim() || "name"}@${wallet.lightningAddressDomain()}`}</Body>
+          ) : null}
+          <Button kind="plain" label="Get this address" onPress={registerAddress} busy={addrBusy} disabled={!username.trim()} />
+          <Body tone="muted">Breez hosts this address. Payments to it go into this wallet.</Body>
+        </>
+      )}
+      <ErrorText error={addrError} />
 
       <Title>Backup words</Title>
       {words ? (
