@@ -1,7 +1,8 @@
-// The POS (docs/03): EUR keypad → invoice QR → paid. Shows no balance (POS-10).
-import { useEffect, useState } from "react";
+// The POS (docs/03): EUR keypad → invoice QR → paid. Shows no balance (POS-10). The keypad screen
+// also shows the merchant's Lightning address, if any (JW-02a).
+import { useCallback, useEffect, useState } from "react";
 import { Platform } from "react-native";
-import { Redirect, router } from "expo-router";
+import { Redirect, router, useFocusEffect } from "expo-router";
 import { useWallet } from "@/state/WalletContext";
 import { useLedger } from "@/state/LedgerContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
@@ -9,6 +10,7 @@ import { useEurRate } from "@/rates/useEurRate";
 import { rateIsFresh } from "@/rates/fresh";
 import { eurCentsToSats, formatEur, keypadToCents } from "@/pos/convert";
 import { LABEL_MAX_CHARS, MIN_CHARGE_EUR_CENTS } from "@/config/numbers";
+import { readSavedAddress } from "@/settings/lightningAddress";
 import { Keypad } from "@/ui/Keypad";
 import { InvoiceQr } from "@/ui/InvoiceQr";
 import { useNow } from "@/ui/useNow";
@@ -25,6 +27,14 @@ export default function Pos() {
   const [open, setOpen] = useState<{ saleId: string; bolt11: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [address, setAddress] = useState<string | null>(null);
+
+  // JW-02a: the device's saved copy, re-read on return from Settings; never a call to Breez.
+  useFocusEffect(
+    useCallback(() => {
+      void readSavedAddress().then(setAddress);
+    }, []),
+  );
 
   const sale = open ? sales.find((s) => s.sale_id === open.saleId) : undefined;
 
@@ -118,6 +128,7 @@ export default function Pos() {
         disabled={!connected || !fresh || cents < MIN_CHARGE_EUR_CENTS}
       />
       {cents > 0 && cents < MIN_CHARGE_EUR_CENTS ? <Body tone="muted">{`Smallest charge is €${formatEur(MIN_CHARGE_EUR_CENTS)}.`}</Body> : null}
+      {address ? <Body tone="muted">{`Lightning address: ${address}`}</Body> : null}
       <Button kind="plain" label="Wallet" onPress={() => router.push("/home")} />
     </Screen>
   );

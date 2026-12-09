@@ -49,6 +49,12 @@ the default story and stable is the merchant's choice.
   `breez.tips`, so an address is `<name>@breez.tips` with no extra config.*
 - **JW-02** Settings says where to use it: "Paste this in Just Works: Admin > Payments >
   Lightning address." Business needs no change; this is its existing `direct` rail.
+- **JW-02a** (zapa 2026-12-09: "display this address on pos screen") The POS keypad screen
+  shows the address in one muted line, "Lightning address: name@domain", above **Wallet**.
+  It isn't shown on the invoice or paid screens. The address is public (JW-01), so it belongs
+  on the PIN-free POS (PIN-02) and doesn't break POS-10, which hides only the balance. The POS
+  never asks Breez's server itself. It shows the copy that Settings saves on the device
+  whenever it registers or finds the address. With no address, nothing is shown.
 - **JW-03** Registering is on demand (the merchant taps **Get a Lightning address**), not at
   setup, so a merchant who never uses Just Works never touches Breez's LNURL server. The
   username is chosen by the merchant; if taken, the app says so and lets them pick another.

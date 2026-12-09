@@ -11,7 +11,7 @@ import { AdminGate } from "@/ui/AdminGate";
 import { readStableThreshold, type StableThreshold } from "@/settings/stable";
 import { BREEZ_KEY_FORM, resolveApiKey, saveApiKey, type ApiKeySource } from "@/settings/breezKey";
 import { cleanApiKey } from "@/settings/apiKey";
-import { readAddressAsked, writeAddressAsked } from "@/settings/lightningAddress";
+import { readAddressAsked, writeAddressAsked, writeSavedAddress } from "@/settings/lightningAddress";
 import type { LightningAddress } from "@/wallet/adapter";
 import { formatEur } from "@/pos/convert";
 import { STABLE_DISPLAY_LABEL, STABLE_SDK_LABEL } from "@/config/numbers";
@@ -54,7 +54,10 @@ function SettingsInner() {
     let live = true;
     wallet
       .lightningAddress()
-      .then((a) => live && setAddr(a ?? null))
+      .then(async (a) => {
+        await writeSavedAddress(a?.address ?? null); // JW-02a: the POS shows this copy
+        if (live) setAddr(a ?? null);
+      })
       .catch((e) => live && setAddrError(errorMessage(e)));
     return () => {
       live = false;
@@ -109,7 +112,9 @@ function SettingsInner() {
     setAddrError(null);
     try {
       if (!(await wallet.lightningAddressAvailable(name))) throw new Error("That name is taken. Pick another.");
-      setAddr(await wallet.registerLightningAddress(name));
+      const registered = await wallet.registerLightningAddress(name);
+      await writeSavedAddress(registered.address); // JW-02a
+      setAddr(registered);
       setUsername("");
     } catch (e) {
       setAddrError(errorMessage(e));
