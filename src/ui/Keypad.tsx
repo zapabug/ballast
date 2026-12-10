@@ -1,36 +1,66 @@
-// EUR keypad (POS-01): digits fill from the right, two decimals.
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { usePalette } from "./kit";
-import { KEYPAD_MAX_DIGITS } from "@/config/numbers";
+// EUR keypad (POS-01): digits fill from the right, two decimals. DES-04: domed, matte keys lit
+// from the top left that sink when pressed, like Jukestr's player buttons; DES-11: a short tick
+// on Android. Also the PIN pad (DES-21), digits only.
+import { Platform, Pressable, StyleSheet, Text, Vibration, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import { KEYPAD_MAX_DIGITS, KEY_TICK_MS } from "@/config/numbers";
+import { fonts, till } from "./theme";
+import { useReduceMotion } from "./motion";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"] as const;
+type Key = (typeof KEYS)[number];
 
-export function Keypad({ digits, onChange }: { digits: string; onChange: (d: string) => void }) {
-  const c = usePalette();
-  const press = (k: (typeof KEYS)[number]) => {
+function tick() {
+  if (Platform.OS === "android") Vibration.vibrate(KEY_TICK_MS);
+}
+
+export function DomeKey({ label, fn, onPress, accessibilityLabel }: { label: Key; fn?: boolean; onPress: () => void; accessibilityLabel?: string }) {
+  const still = useReduceMotion();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      onPressIn={tick}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.key,
+        { backgroundImage: `radial-gradient(circle at 35% 28%, #ffffff 0%, ${fn ? till.fnKey : till.key} 34%, ${fn ? till.fnKeyEdge : till.keyEdge} 100%)` },
+        pressed ? (still ? styles.keyDim : styles.keySunk) : styles.keyUp,
+      ]}
+    >
+      {label === "⌫" ? (
+        <Svg width={30} height={22} viewBox="0 0 30 22">
+          <Path d="M9 2 H27 a2 2 0 0 1 2 2 V18 a2 2 0 0 1 -2 2 H9 L1.5 11 Z" fill="none" stroke={till.keyText} strokeWidth={2.4} strokeLinejoin="round" />
+          <Path d="M14 7 L22 15 M22 7 L14 15" stroke={till.keyText} strokeWidth={2.4} strokeLinecap="round" />
+        </Svg>
+      ) : (
+        <Text style={styles.keyText}>{label}</Text>
+      )}
+    </Pressable>
+  );
+}
+
+/** `pin`: digits only, and a leading 0 is a digit like any other. */
+export function Keypad({ digits, onChange, max = KEYPAD_MAX_DIGITS, pin = false }: { digits: string; onChange: (d: string) => void; max?: number; pin?: boolean }) {
+  const press = (k: Key) => {
     if (k === "C") onChange("");
     else if (k === "⌫") onChange(digits.slice(0, -1));
-    else if (digits.length < KEYPAD_MAX_DIGITS && !(digits === "" && k === "0")) onChange(digits + k);
+    else if (digits.length < max && (pin || !(digits === "" && k === "0"))) onChange(digits + k);
   };
   return (
     <View style={styles.grid}>
       {KEYS.map((k) => (
-        <Pressable
-          key={k}
-          accessibilityRole="button"
-          accessibilityLabel={k === "⌫" ? "Delete" : k === "C" ? "Clear" : k}
-          onPress={() => press(k)}
-          style={({ pressed }) => [styles.key, { borderColor: c.line, opacity: pressed ? 0.6 : 1 }]}
-        >
-          <Text style={[styles.keyText, { color: c.fg }]}>{k}</Text>
-        </Pressable>
+        <DomeKey key={k} label={k} fn={k === "C" || k === "⌫"} accessibilityLabel={k === "⌫" ? "Delete" : k === "C" ? "Clear" : k} onPress={() => press(k)} />
       ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 },
-  key: { width: "32%", height: 60, borderWidth: 1, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  keyText: { fontSize: 26, fontWeight: "600" },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
+  key: { width: "31.5%", height: 62, borderWidth: 2.5, borderColor: till.keyText, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  keyUp: { boxShadow: "0px 4px 0px #000000, inset 0px -3px 4px rgba(0, 0, 0, 0.2)" },
+  keySunk: { boxShadow: "0px 1px 0px #000000, inset 0px -2px 3px rgba(0, 0, 0, 0.2)", transform: [{ translateY: 3 }] },
+  keyDim: { boxShadow: "0px 4px 0px #000000", opacity: 0.75 },
+  keyText: { fontFamily: fonts.displaySemi, fontSize: 26, color: till.keyText },
 });

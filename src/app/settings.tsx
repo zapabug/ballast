@@ -1,5 +1,5 @@
 // Settings (PIN-03: behind the PIN): Stable on/off and the monthly stack (feat-stack STK-02,
-// STK-03), the USDB note (STB-07), the Lightning address for Just Works (JW-01..04), backup words
+// STK-03), the USDB note (STB-07), the business name and its Lightning address (DES-22), backup words
 // (KEY-04 / PIN-07), the Breez API key (feat-first-run FR-07), the on-chain recovery note (KEY-07)
 // and the danger zone (STK-12..STK-15).
 import { useCallback, useEffect, useState } from "react";
@@ -12,6 +12,8 @@ import { AdminGate } from "@/ui/AdminGate";
 import { BREEZ_KEY_FORM, resolveApiKey, saveApiKey, type ApiKeySource } from "@/settings/breezKey";
 import { cleanApiKey } from "@/settings/apiKey";
 import { readAddressAsked, writeAddressAsked, writeSavedAddress } from "@/settings/lightningAddress";
+import { addressName } from "@/settings/addressName";
+import { businessName } from "@/ui/businessName";
 import type { LightningAddress } from "@/wallet/adapter";
 import { formatEur, satsToEurCents } from "@/pos/convert";
 import { tokenToUsdCents, usdCentsToEurCents } from "@/stable/math";
@@ -133,9 +135,10 @@ function SettingsInner() {
     }
   };
 
-  // JW-03: the merchant picks the name; a taken name says so and they pick another.
+  // DES-22: the business name becomes the address's name (LUD-16 characters only); a taken
+  // name says so and they pick another.
   const registerAddress = async () => {
-    const name = username.trim();
+    const name = addressName(username);
     setAddrBusy(true);
     setAddrError(null);
     try {
@@ -179,27 +182,29 @@ function SettingsInner() {
       <Body tone="muted">Held as USDB, a dollar token issued by Brale. Swaps run through Flashnet.</Body>
       <ErrorText error={error} />
 
-      <Title>Lightning address</Title>
+      <Title>Business name</Title>
       {addr ? (
         <>
-          <Body>{addr.address}</Body>
+          <Body>{businessName(addr.address) ?? addr.address}</Body>
+          <Body tone="muted">{addr.address}</Body>
           <Button
             kind="plain"
-            label={copied ? "Copied" : "Copy"}
+            label={copied ? "Copied" : "Copy address"}
             onPress={async () => {
               await Clipboard.setStringAsync(addr.address);
               setCopied(true);
             }}
           />
-          <Body tone="muted">{"Paste this in Just Works: Admin > Payments > Lightning address."}</Body>
-          <Body tone="muted">Breez hosts this address. Payments to it go into this wallet.</Body>
+          <Body tone="muted">Customers can pay this address from any Lightning wallet. Breez hosts it; payments go into this wallet.</Body>
         </>
       ) : !addrAsked ? (
         <>
-          <Body tone="muted">For Just Works bills: an address guests can pay that goes into this wallet. Breez hosts it.</Body>
+          <Body tone="muted">
+            Your business name becomes your wallet’s Lightning address, so customers can pay you from any Lightning wallet, even away from the counter. It shows at the top of the POS.
+          </Body>
           <Button
             kind="plain"
-            label="Get a Lightning address"
+            label="Enter business name"
             disabled={!connected || addrAsked === null}
             onPress={async () => {
               await writeAddressAsked();
@@ -208,16 +213,16 @@ function SettingsInner() {
           />
         </>
       ) : !connected ? (
-        <Body tone="muted">Connect to get your address.</Body>
+        <Body tone="muted">Connect to set your business name.</Body>
       ) : addr === undefined ? (
         addrError ? null : <Body tone="muted">Loading…</Body>
       ) : (
         <>
-          <Field label="Pick a name for your address" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
+          <Field label="Business name" value={username} onChangeText={setUsername} autoCorrect={false} />
           {wallet.lightningAddressDomain() ? (
-            <Body tone="muted">{`Your address will be ${username.trim() || "name"}@${wallet.lightningAddressDomain()}`}</Body>
+            <Body tone="muted">{`Your wallet address will be ${addressName(username) || "name"}@${wallet.lightningAddressDomain()}`}</Body>
           ) : null}
-          <Button kind="plain" label="Get this address" onPress={registerAddress} busy={addrBusy} disabled={!username.trim()} />
+          <Button kind="plain" label="Save" onPress={registerAddress} busy={addrBusy} disabled={!addressName(username)} />
           <Body tone="muted">Breez hosts this address. Payments to it go into this wallet.</Body>
         </>
       )}

@@ -67,3 +67,13 @@ export const KEYPAD_MAX_DIGITS = 9;
 export const PAID_VIBRATION_MS = 200;
 /** LIM-09 / STB-05: recent payments read for the conversion status on the wallet screen. */
 export const CONVERSION_STATUS_LOOKBACK = 20;
+
+// feat-design-pass (docs/02 NUM-20..23).
+/** NUM-20 / DES-08: the opening animation, at most, milliseconds. */
+export const OPENING_MAX_MS = 1200;
+/** NUM-21 / DES-09, DES-10: the Paid and the Sent animations, each at most, milliseconds. */
+export const PAYMENT_ANIMATION_MAX_MS = 900;
+/** NUM-22 / DES-11: the tick vibration on a POS key (Android), milliseconds. */
+export const KEY_TICK_MS = 10;
+/** NUM-23 / DES-07: how long the business name reads "Copied ✓" after a tap, milliseconds. */
+export const COPIED_FEEDBACK_MS = 1500;

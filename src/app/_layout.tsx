@@ -1,9 +1,13 @@
 import "@/polyfills"; // first: crypto.getRandomValues on Android
 import { useEffect, useState } from "react";
 import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useFonts } from "expo-font";
 import { WalletProvider } from "@/state/WalletContext";
 import { LedgerProvider } from "@/state/LedgerContext";
-import { Wordmark } from "@/ui/Wordmark";
+import { Header } from "@/ui/Header";
+import { FONT_FILES } from "@/ui/fonts";
+import { colors } from "@/ui/theme";
 import { finishWipe } from "@/keys/wipe";
 
 export default function RootLayout() {
@@ -11,14 +15,23 @@ export default function RootLayout() {
   const [ready, setReady] = useState(false);
   // STK-15: after Log out (Android) both providers start again from nothing.
   const [epoch, setEpoch] = useState(0);
+  // DES-03: the fonts load before the first screen; if they can't, the phone's own font is used.
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   useEffect(() => {
     void finishWipe().finally(() => setReady(true));
   }, []);
-  if (!ready) return null;
+  if (!ready || (!fontsLoaded && !fontError)) return null;
   return (
     <WalletProvider key={epoch} onReset={() => setEpoch((n) => n + 1)}>
       <LedgerProvider>
-        <Stack screenOptions={{ headerShown: true, title: "Ballast", headerTitle: () => <Wordmark size={17} /> }} />
+        <StatusBar style="light" />
+        <Stack
+          screenOptions={{
+            title: "Ballast",
+            header: ({ navigation, back }) => <Header canGoBack={!!back} onBack={() => navigation.goBack()} />,
+            contentStyle: { backgroundColor: colors.bg },
+          }}
+        />
       </LedgerProvider>
     </WalletProvider>
   );

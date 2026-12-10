@@ -79,7 +79,8 @@ full address"; Send is left over from M1; Settings should show the stack's euro 
   - The blue "allast" reads poorly on dark (2.2:1). It takes a lighter shade of the same blue,
     `hsl(219, 95%, 70%)` (7:1).
 - **DES-07 The business name sits in the centre of the header** *(zapa)*. It is the part of
-  the merchant's Lightning address before the @ *(zapa)*: `name` from `name@domain`, in bold.
+  the merchant's Lightning address before the @ *(zapa)*: `name` from `name@domain`, in bold,
+  in the brandmark's light orange `#FEA70B` *(zapa: "business name orange tone")*.
   - **Where it shows:** on every screen, including the POS invoice and Paid screens, so the
     customer sees who they are paying. This changes JW-02a, which keeps the address off those
     two screens.
@@ -217,6 +218,21 @@ findings that weren't fixed with the audit fixes.
 - **DES-21** The PIN is typed on the POS's own keypad, digits only, not on the phone's
   keyboard, both at setup and at the admin gate.
 
+- **DES-22 Ballast is a standalone app** *(zapa 2026-12-10: "why is just works mentioned …
+  this is a stand alone app")*. Nothing on screen mentions Just Works. In Settings, the
+  Lightning address becomes **Business name**:
+  - **Before the merchant has one:** "Your business name becomes your wallet's Lightning
+    address, so customers can pay you from any Lightning wallet, even away from the counter.
+    It shows at the top of the POS." The button is **Enter business name** *(zapa)*. As with
+    JW-03, Breez's server is asked nothing until it is tapped.
+  - **Typing it:** a **Business name** field. Under it, as they type: "Your wallet address
+    will be padaria-sol@breez.tips". Only `a-z`, `0-9`, `-`, `_` and `.` are allowed in an
+    address (LUD-16), so the name is lower-cased, accents are dropped ("Café" → "cafe"),
+    spaces become `-`, and anything else is left out. **Save** registers it. A taken name
+    says "That name is taken. Pick another."
+  - **Once saved:** the business name, the full address and **Copy**, with "Customers can pay
+    this address from any Lightning wallet. Breez hosts it; payments go into this wallet."
+
 ## Numbers
 
 - **NUM-20** Opening animation: at most 1.2 s (DES-08). PROPOSED.
@@ -267,6 +283,8 @@ findings that weren't fixed with the audit fixes.
 
 ## Changes to earlier specs
 
+- **JW-02, JW-03:** no Just Works wording in the app. The address is set up as the business name
+  (DES-22).
 - **JW-02a:** the address shows as the business name in the header on every POS screen, the
   invoice and Paid screens included. Tapping it copies the address. The muted line above
   **Wallet** goes (DES-07).
