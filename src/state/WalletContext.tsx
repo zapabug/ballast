@@ -2,7 +2,7 @@
 // for PIN-08: a web vault sealed before PIN-05, which asks for its PIN once and migrates itself.
 // PIN-01: the seed opens with no PIN, so a wallet starts straight into the POS; the PIN is the
 // admin gate (PIN-03). The seed is held in memory only as long as it's needed.
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createWallet } from "@/wallet/breez";
 import type { Balances, WalletAdapter, WalletEvent } from "@/wallet/adapter";
 import { STABLE_MAX_SLIPPAGE_BPS, STABLE_TOKEN_ID } from "@/config/numbers";
@@ -14,6 +14,7 @@ import { confirmDeviceUnlock, NeedsPinError, openSeed, readStage, requestPersist
 import { isValidMnemonic, newMnemonic, normalizeMnemonic } from "@/keys/mnemonic";
 import { BREEZ_STORAGE_DIR } from "@/config/env";
 import { resolveApiKey } from "@/settings/breezKey";
+import { errorMessage } from "@/errors";
 
 export type Stage = "loading" | "none" | "locked" | "backup-pending" | "ready";
 
@@ -65,7 +66,9 @@ const NO_STATUS: StackStatus = { converting: false, failure: null };
 
 /** `onReset` remounts the app after Log out (Android; the web build reloads the page). */
 export function WalletProvider({ children, onReset }: { children: ReactNode; onReset?: () => void }) {
-  const wallet = useMemo(() => createWallet(), []);
+  // useState, not useMemo: Fast Refresh (dev builds) re-runs memos, which would swap in a new
+  // wallet that isn't connected.
+  const [wallet] = useState(createWallet);
   const [stage, setStageState] = useState<Stage>("loading");
   const [connected, setConnected] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
@@ -111,7 +114,7 @@ export function WalletProvider({ children, onReset }: { children: ReactNode; onR
         setBalances(await wallet.getBalances());
         r.kick();
       } catch (e) {
-        setConnectError(e instanceof Error ? e.message : String(e));
+        setConnectError(errorMessage(e));
       }
     },
     [wallet, refreshBalances],
@@ -140,7 +143,7 @@ export function WalletProvider({ children, onReset }: { children: ReactNode; onR
           setStageState("locked");
           return;
         }
-        setConnectError(e instanceof Error ? e.message : String(e));
+        setConnectError(errorMessage(e));
         setStageState("ready"); // the POS opens and shows the error (PIN-01: never a PIN prompt)
       }
     })();

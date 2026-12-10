@@ -14,6 +14,7 @@ import {
   type StackState,
 } from "./rules";
 import { RATE_REFRESH_SECS, STABLE_DEFAULT_ON, STACK_DEFAULT_EUR_CENTS, STACK_SORT_PAGE_SIZE } from "@/config/numbers";
+import { errorMessage } from "@/errors";
 
 export interface StackStatus {
   /** A conversion to USD is running. */
@@ -135,7 +136,7 @@ export function createStackRunner(deps: {
       failures += 1;
       retryAtMs = Date.now() + retryDelaySecs(failures) * 1000;
       minsRead = false; // the minimum may have moved
-      setStatus({ converting: false, failure: { error: e instanceof Error ? e.message : String(e), retryAtMs } });
+      setStatus({ converting: false, failure: { error: errorMessage(e), retryAtMs } });
       if (retryTimer) clearTimeout(retryTimer);
       retryTimer = setTimeout(() => runner.kick(), retryAtMs - Date.now());
     }

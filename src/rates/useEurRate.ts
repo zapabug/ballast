@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RATE_REFRESH_SECS } from "@/config/numbers";
 import { useWallet } from "@/state/WalletContext";
 import type { EurRate } from "./fresh";
+import { errorMessage } from "@/errors";
 
 export function useEurRate() {
   const { wallet, connected } = useWallet();
@@ -17,7 +18,7 @@ export function useEurRate() {
       setError(null);
       return r;
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
       return null;
     }
   }, [wallet]);

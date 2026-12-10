@@ -20,7 +20,9 @@ export function usePalette() {
 export function Screen({ children }: { children: ReactNode }) {
   const c = usePalette();
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.screen}>
+    // "handled": with the keyboard open, a tap on a button presses it (Android's default spends
+    // the first tap closing the keyboard, so Unlock took two taps).
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
       <View style={styles.column}>{children}</View>
     </ScrollView>
   );
@@ -94,9 +96,7 @@ export function ErrorText({ error }: { error: string | null | undefined }) {
   return <Body tone="bad">{error}</Body>;
 }
 
-export function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
-}
+export { errorMessage } from "@/errors";
 
 const styles = StyleSheet.create({
   screen: { flexGrow: 1, padding: 16 },
