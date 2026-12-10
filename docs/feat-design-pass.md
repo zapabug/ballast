@@ -143,7 +143,8 @@ Motion never carries a state by itself: the words "Paid" and "Sent" are always o
   - **Cash out:**
     - from the confirm screen, back goes to the amount;
     - from the "Your USD isn't enough" step, back also goes to the amount;
-    - from the amount, back leaves Cash out.
+    - from the amount, back goes to the invoice or address step, and from there it leaves
+      Cash out.
   - **Log out:** each step goes back to the one before it.
   - **Setup:** from Check, back goes to the words.
   - **POS, after a sale:** on Paid, Expired or Cancelled, back starts a new sale.
@@ -252,11 +253,13 @@ findings that weren't fixed with the audit fixes.
 
 ## Building it
 
-- **No new native package.** Motion uses React Native's Animated. Vibration uses React
-  Native's Vibration (the dev build already has Android's VIBRATE permission). Copying uses
-  expo-clipboard, as Settings already does.
-- **The fonts need `expo-font`.** It is already installed as part of Expo, and gets pinned with
-  `npx expo install expo-font`.
+- **One new native package: `expo-splash-screen`** (Expo's own, pinned 58.0.15), for the
+  launch screen (DES-13). Motion uses React Native's Animated. Vibration uses React Native's
+  Vibration (Android's VIBRATE permission is already there). Copying uses expo-clipboard, as
+  Settings already does. Back uses expo-router's `usePreventRemove`.
+- **The fonts need `expo-font`.** It was already installed as part of Expo, and is now pinned
+  (58.0.12). The fonts are static TTF instances of Jukestr's variable fonts, made with
+  fonttools; Android can't read woff2.
 - **The icons and the launch screen need a new dev build** (prebuild, then Gradle). The rest
   comes from Metro.
 
