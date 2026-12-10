@@ -4,6 +4,7 @@
 // Usage: serve dist/, then node tests/e2e/m2-pos.mjs http://127.0.0.1:8765
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import { restoreWallet } from "./helpers.mjs";
 
 const base = process.argv[2] ?? "http://127.0.0.1:8765";
 const PIN = "135790";
@@ -32,28 +33,23 @@ const { generateMnemonic } = await import("@scure/bip39");
 const { wordlist } = await import("@scure/bip39/wordlists/english.js");
 await page.goto(base);
 await passKeyScreen(page);
-await page.getByRole("button", { name: "Restore from 12 words" }).click();
-await page.locator("textarea").fill(generateMnemonic(wordlist, 128));
-const pins = page.locator('input[type="password"]');
-await pins.nth(0).fill(PIN);
-await pins.nth(1).fill(PIN);
-await page.getByRole("button", { name: "Restore" }).click();
+await restoreWallet(page, generateMnemonic(wordlist, 128), PIN);
 await passStack(page);
 const charge = visible(page.getByRole("button", { name: "Charge" }));
 await charge.waitFor();
 
 const key = async (k) => visible(page.getByRole("button", { name: k, exact: true })).click();
 for (const k of ["0", "5"]) await key(k);
-await visible(page.getByText("€0.05")).waitFor();
+await visible(page.getByText("€0.05", { exact: true })).waitFor();
 console.log("ok  POS-01: keypad fills from the right (0, 5 → €0.05; a leading 0 is ignored)");
 await visible(page.getByText("Smallest charge is €0.10.")).waitFor();
 console.log("ok  NUM-06: below €0.10 shows the smallest-charge note");
 await key("0");
-await visible(page.getByText("€0.50")).waitFor();
+await visible(page.getByText("€0.50", { exact: true })).waitFor();
 await key("Delete");
-await visible(page.getByText("€0.05")).waitFor();
+await visible(page.getByText("€0.05", { exact: true })).waitFor();
 await key("Clear");
-await visible(page.getByText("€0.00")).waitFor();
+await visible(page.getByText("€0.00", { exact: true })).waitFor();
 console.log("ok  keypad delete and clear");
 
 for (const k of ["5", "0"]) await key(k);

@@ -1,6 +1,10 @@
-// Wallet home: balances (STB-04), the stack (feat-stack), conversion status (STB-05, STK-07), today's sales, and the way to each screen.
+// The Wallet screen (behind Wallet on the POS): balances (STB-04), the stack (feat-stack, DES-16),
+// conversion status (STB-05, STK-07), today's sales, and the way to Cash out, Ledger and Settings.
+// Home is the POS (DES-14): no Charge button here; back returns to it. Send and Receive sats are
+// gone (zapa): Cash out pays any invoice, and the POS receives.
 import { useEffect, useState } from "react";
 import { Redirect, router } from "expo-router";
+import { stackLine, timeOfDay } from "@/ui/walletText";
 import { useWallet } from "@/state/WalletContext";
 import { useLedger } from "@/state/LedgerContext";
 import { useEurRate } from "@/rates/useEurRate";
@@ -58,20 +62,23 @@ function HomeView() {
   return (
     <Screen>
       {storagePersisted === false ? <Body tone="warn">This browser may delete your wallet. Keep your 12 words safe.</Body> : null}
-      <Title>Balance</Title>
+      <Title>Wallet</Title>
       {connected && balances ? (
         <>
           <Big>{`${STABLE_DISPLAY_LABEL} ${formatEur(usdCents)}`}</Big>
           {rate?.usdPerBtc ? <Body tone="muted">{`≈ €${formatEur(usdCentsToEurCents(usdCents, rate.eurPerBtc, rate.usdPerBtc))}`}</Body> : null}
           <Body>{`${balances.sats.toLocaleString("en")} sats${rate ? ` ≈ €${formatEur(satsToEurCents(balances.sats, rate.eurPerBtc))}` : ""}`}</Body>
           {stack && stackSats !== null ? (
-            <Body tone="muted">
-              {stack.stableOn
-                ? `Stack ${stackSats.toLocaleString("en")} sats. This month €${formatEur(stack.monthEurCents)} of €${formatEur(stack.targetEurCents)} kept as bitcoin.`
-                : `Stack ${stackSats.toLocaleString("en")} sats. Stable is off: every payment stays sats.`}
-            </Body>
+            <>
+              <Body>{stackLine(stackSats, rate?.eurPerBtc)}</Body>
+              {!stack.stableOn ? (
+                <Body tone="muted">Stable is off: every payment stays sats.</Body>
+              ) : stack.targetEurCents > 0 ? (
+                <Body tone="muted">{`This month €${formatEur(stack.monthEurCents)} of €${formatEur(stack.targetEurCents)} kept as bitcoin.`}</Body>
+              ) : null}
+            </>
           ) : null}
-          {rate ? <Body tone="muted">{`Rate ${rate.eurPerBtc.toLocaleString("en")} €/BTC, ${new Date(rate.fetchedAtMs).toLocaleTimeString()}`}</Body> : null}
+          {rate ? <Body tone="muted">{`Rate ${rate.eurPerBtc.toLocaleString("en")} €/BTC, ${timeOfDay(rate.fetchedAtMs)}`}</Body> : null}
           {lastConversion ? <Body tone={lastConversion === "completed" ? "good" : lastConversion === "pending" ? "muted" : "bad"}>{CONVERSION_TEXT[lastConversion]}</Body> : null}
           {stackStatus.converting ? <Body tone="muted">{`Converting sats above the stack to ${STABLE_DISPLAY_LABEL}…`}</Body> : null}
           {failure ? <ErrorText error={`Conversion failed: ${failure.error}${retryIn !== null ? ` (next try in ${retryIn} s)` : ""}`} /> : null}
@@ -86,10 +93,7 @@ function HomeView() {
         <Body tone="muted">Connecting…</Body>
       )}
       <Body>{`Today: ${today.count} paid sale${today.count === 1 ? "" : "s"}, €${formatEur(today.eurCents)}`}</Body>
-      <Button label="Charge (POS)" onPress={() => router.push("/pos")} />
-      <Button kind="plain" label="Cash out" onPress={() => router.push("/cashout")} disabled={!connected} />
-      <Button kind="plain" label="Receive sats" onPress={() => router.push("/receive")} disabled={!connected} />
-      <Button kind="plain" label="Send" onPress={() => router.push("/send")} disabled={!connected} />
+      <Button label="Cash out" onPress={() => router.push("/cashout")} disabled={!connected} />
       <Button kind="plain" label="Ledger" onPress={() => router.push("/ledger")} />
       <Button kind="plain" label="Settings" onPress={() => router.push("/settings")} />
     </Screen>

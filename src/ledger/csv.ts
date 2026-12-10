@@ -45,6 +45,14 @@ export function currentMonthRange(todayIso: string): { from: string; to: string 
   return { from: `${y}-${mm}-01`, to: `${y}-${mm}-${String(last).padStart(2, "0")}` };
 }
 
+/** DES-18: last calendar month's first and last day, for the Last month export. */
+export function lastMonthRange(todayIso: string): { from: string; to: string } {
+  const [y, m] = todayIso.slice(0, 7).split("-").map(Number) as [number, number];
+  const py = m === 1 ? y - 1 : y;
+  const pm = m === 1 ? 12 : m - 1;
+  return currentMonthRange(`${py}-${String(pm).padStart(2, "0")}-01`);
+}
+
 /** STK-15: every date in the ledger, from the oldest record to today ("YYYY-MM-DD"). */
 export function fullRange(records: { created_at: string }[], todayIso: string): { from: string; to: string } {
   const today = todayIso.slice(0, 10);

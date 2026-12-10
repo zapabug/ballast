@@ -2,6 +2,7 @@
 // docs/06 headers (M5-EC1) and no secret text (M5-EC2). Sales themselves need a connected wallet.
 // Usage: serve dist/, then node tests/e2e/m5-ledger.mjs http://127.0.0.1:8765
 import { chromium } from "playwright-core";
+import { restoreWallet, typePin } from "./helpers.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
@@ -30,25 +31,19 @@ const { wordlist } = await import("@scure/bip39/wordlists/english.js");
 const phrase = generateMnemonic(wordlist, 128);
 await page.goto(base);
 await passKeyScreen(page);
-await page.getByRole("button", { name: "Restore from 12 words" }).click();
-await page.locator("textarea").fill(phrase);
-const pins = page.locator('input[type="password"]');
-await pins.nth(0).fill(PIN);
-await pins.nth(1).fill(PIN);
-await page.getByRole("button", { name: "Restore" }).click();
+await restoreWallet(page, phrase, PIN);
 // STK-03: the monthly stack screen (prefilled €0); Save lands on the POS.
 await v(page.getByRole("button", { name: "Save" })).click();
 await v(page.getByRole("button", { name: "Wallet" })).click();
 // PIN-03: the ledger sits behind the gate; one PIN opens it for the session.
-await v(page.locator('input[type="password"]')).fill(PIN);
-await v(page.getByRole("button", { name: "Unlock" })).click();
+await typePin(page, PIN);
 await v(page.getByRole("button", { name: "Ledger" })).click();
 await v(page.getByText("No sales.")).waitFor();
 console.log("ok  LED-03: ledger opens on today, empty");
 
 const downloads = [];
 page.on("download", (d) => downloads.push(d));
-await v(page.getByRole("button", { name: "Export CSV" })).click();
+await v(page.getByRole("button", { name: "This month" })).click(); // DES-18
 await page.waitForTimeout(1500);
 assert.equal(downloads.length, 2, "two CSV files");
 const files = await Promise.all(downloads.map(async (d) => ({ name: d.suggestedFilename(), text: await readFile(await d.path(), "utf8") })));

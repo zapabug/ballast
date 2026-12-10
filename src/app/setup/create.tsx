@@ -1,23 +1,32 @@
-// Create: PIN first (KEY-02), then the words are made on this device (KEY-01).
+// Create: PIN first (KEY-02), then the words are made on this device (KEY-01). DES-21: the PIN is
+// typed on the keypad, twice; DES-12: back from the second time goes to the first.
 import { useState } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect, router, usePreventRemove } from "expo-router";
 import { useWallet } from "@/state/WalletContext";
 import { PIN_LENGTH } from "@/config/numbers";
 import { isValidPin } from "@/keys/vaultCrypto";
 import { useSetupGuard } from "@/ui/useReadyWallet";
-import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
+import { PinEntry } from "@/ui/PinEntry";
+import { Body, ErrorText, Screen, Title, errorMessage } from "@/ui/kit";
 
 export default function Create() {
   const { create } = useWallet();
-  const [pin, setPin] = useState("");
-  const [pin2, setPin2] = useState("");
+  const [first, setFirst] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const guard = useSetupGuard(busy);
+  usePreventRemove(first !== null && !busy, () => {
+    setFirst(null);
+    setError(null);
+  });
 
-  const ok = isValidPin(pin, PIN_LENGTH) && pin === pin2;
-
-  const go = async () => {
+  const again = async (pin: string) => {
+    if (pin !== first) {
+      setFirst(null);
+      setError("The PINs don't match. Choose your PIN again.");
+      return;
+    }
+    if (!isValidPin(pin, PIN_LENGTH)) return;
     setBusy(true);
     setError(null);
     try {
@@ -34,12 +43,20 @@ export default function Create() {
 
   return (
     <Screen>
-      <Title>Choose a PIN</Title>
-      <Body>The PIN locks the wallet on this device. It is not a backup: only your 12 words are.</Body>
-      <Field label={`PIN (${PIN_LENGTH} digits)`} value={pin} onChangeText={setPin} keyboardType="number-pad" secureTextEntry maxLength={PIN_LENGTH} />
-      <Field label="PIN again" value={pin2} onChangeText={setPin2} keyboardType="number-pad" secureTextEntry maxLength={PIN_LENGTH} />
+      <Title>{first === null ? "Choose a PIN" : "Enter your PIN again"}</Title>
+      <Body>{`The PIN (${PIN_LENGTH} digits) locks the wallet on this device. It is not a backup: only your 12 words are.`}</Body>
       <ErrorText error={error} />
-      <Button label="Create wallet" onPress={go} disabled={!ok} busy={busy} />
+      {first === null ? (
+        <PinEntry
+          key="first"
+          onDone={(pin) => {
+            setError(null);
+            setFirst(pin);
+          }}
+        />
+      ) : (
+        <PinEntry key="again" onDone={again} busy={busy} />
+      )}
     </Screen>
   );
 }

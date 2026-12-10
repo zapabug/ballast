@@ -20,7 +20,8 @@ import { tokenToUsdCents, usdCentsToEurCents } from "@/stable/math";
 import { useEurRate } from "@/rates/useEurRate";
 import { STABLE_DISPLAY_LABEL } from "@/config/numbers";
 import { settingsBack } from "@/ui/backRules";
-import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
+import { Body, Button, ErrorText, Field, Screen, Section, Title, errorMessage } from "@/ui/kit";
+import { stackLine } from "@/ui/walletText";
 
 const EXIT_DOCS = "https://sdk-doc-spark.breez.technology/guide/recover_funds.html";
 
@@ -47,6 +48,7 @@ function SettingsInner() {
   const [addrBusy, setAddrBusy] = useState(false);
   const [addrError, setAddrError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   // DES-12: an open danger-zone confirm closes first; while it runs, back waits.
   const backTo = settingsBack(danger !== null, dangerBusy);
   usePreventRemove(backTo !== "leave", () => {
@@ -162,158 +164,177 @@ function SettingsInner() {
 
   return (
     <Screen>
-      <Title>Stable</Title>
-      {!connected ? (
-        <Body tone="muted">Connect to change this.</Body>
-      ) : !stack ? (
-        <Body tone="muted">Loading…</Body>
-      ) : stack.stableOn ? (
-        <>
-          <Body>{`On: once this month's stack is full, payments come in as ${STABLE_DISPLAY_LABEL}.`}</Body>
-          <Button kind="plain" label="Turn off" onPress={() => setStable(false)} busy={busy} />
-        </>
-      ) : (
-        <>
-          <Body>{`Off: every payment stays sats. Your ${STABLE_DISPLAY_LABEL} stays ${STABLE_DISPLAY_LABEL}.`}</Body>
-          <Button label="Turn on" onPress={() => setStable(true)} busy={busy} />
-        </>
-      )}
-      {stack ? (
-        <>
-          <Body tone="muted">{`Monthly stack: €${formatEur(stack.targetEurCents)} kept as bitcoin each month. This month so far: €${formatEur(stack.monthEurCents)}.`}</Body>
-          <Body tone="muted">{`Stack now: ${Math.min(stack.stackSats, sats).toLocaleString("en")} sats.`}</Body>
-        </>
-      ) : null}
-      <Button kind="plain" label="Change monthly stack" onPress={() => router.push("/setup/stack?from=settings")} disabled={!connected} />
-      <Body tone="muted">Held as USDB, a dollar token issued by Brale. Swaps run through Flashnet.</Body>
-      <ErrorText error={error} />
+      <Section title="Money">
+        <Title>Stable</Title>
+        {!connected ? (
+          <Body tone="muted">Connect to change this.</Body>
+        ) : !stack ? (
+          <Body tone="muted">Loading…</Body>
+        ) : stack.stableOn ? (
+          <>
+            <Body>{`On: once this month's stack is full, payments come in as ${STABLE_DISPLAY_LABEL}.`}</Body>
+            <Button kind="plain" label="Turn off" onPress={() => setStable(false)} busy={busy} />
+          </>
+        ) : (
+          <>
+            <Body>{`Off: every payment stays sats. Your ${STABLE_DISPLAY_LABEL} stays ${STABLE_DISPLAY_LABEL}.`}</Body>
+            <Button label="Turn on" onPress={() => setStable(true)} busy={busy} />
+          </>
+        )}
+        {stack ? (
+          <>
+            <Body tone="muted">
+              {stack.targetEurCents > 0
+                ? `Monthly stack: €${formatEur(stack.targetEurCents)} kept as bitcoin each month. This month so far: €${formatEur(stack.monthEurCents)}.`
+                : "Monthly stack: €0, so every payment comes in as " + STABLE_DISPLAY_LABEL + "."}
+            </Body>
+            <Body>{stackLine(Math.min(stack.stackSats, sats), rate?.eurPerBtc)}</Body>
+          </>
+        ) : null}
+        <Button kind="plain" label="Change monthly stack" onPress={() => router.push("/setup/stack?from=settings")} disabled={!connected} />
+        <Body tone="muted">Held as USDB, a dollar token issued by Brale. Swaps run through Flashnet.</Body>
+        <ErrorText error={error} />
+      </Section>
 
-      <Title>Business name</Title>
-      {addr ? (
-        <>
-          <Body>{businessName(addr.address) ?? addr.address}</Body>
-          <Body tone="muted">{addr.address}</Body>
+      <Section title="Business name">
+        {addr ? (
+          <>
+            <Body>{businessName(addr.address) ?? addr.address}</Body>
+            <Body tone="muted">{addr.address}</Body>
+            <Button
+              kind="plain"
+              label={copied ? "Copied" : "Copy address"}
+              onPress={async () => {
+                await Clipboard.setStringAsync(addr.address);
+                setCopied(true);
+              }}
+            />
+            <Body tone="muted">Customers can pay this address from any Lightning wallet. Breez hosts it; payments go into this wallet.</Body>
+          </>
+        ) : !addrAsked ? (
+          <>
+            <Body tone="muted">
+              Your business name becomes your wallet’s Lightning address, so customers can pay you from any Lightning wallet, even away from the counter. It shows at the top of the POS.
+            </Body>
+            <Button
+              kind="plain"
+              label="Enter business name"
+              disabled={!connected || addrAsked === null}
+              onPress={async () => {
+                await writeAddressAsked();
+                setAddrAsked(true);
+              }}
+            />
+          </>
+        ) : !connected ? (
+          <Body tone="muted">Connect to set your business name.</Body>
+        ) : addr === undefined ? (
+          addrError ? null : <Body tone="muted">Loading…</Body>
+        ) : (
+          <>
+            <Field label="Business name" value={username} onChangeText={setUsername} autoCorrect={false} />
+            {wallet.lightningAddressDomain() ? (
+              <Body tone="muted">{`Your wallet address will be ${addressName(username) || "name"}@${wallet.lightningAddressDomain()}`}</Body>
+            ) : null}
+            <Button kind="plain" label="Save" onPress={registerAddress} busy={addrBusy} disabled={!addressName(username)} />
+            <Body tone="muted">Breez hosts this address. Payments to it go into this wallet.</Body>
+          </>
+        )}
+        <ErrorText error={addrError} />
+      </Section>
+
+      <Section title="Backup words">
+        {words ? (
+          <>
+            <Body>{words}</Body>
+            <Button kind="plain" label="Hide" onPress={() => setWords(null)} />
+          </>
+        ) : (
+          // PIN-07: the gate already checked the PIN; Android still asks for device unlock here.
           <Button
             kind="plain"
-            label={copied ? "Copied" : "Copy address"}
+            label="Show backup words"
             onPress={async () => {
-              await Clipboard.setStringAsync(addr.address);
-              setCopied(true);
+              try {
+                setWords(await revealWords());
+              } catch (e) {
+                setError(errorMessage(e));
+              }
             }}
           />
-          <Body tone="muted">Customers can pay this address from any Lightning wallet. Breez hosts it; payments go into this wallet.</Body>
-        </>
-      ) : !addrAsked ? (
-        <>
-          <Body tone="muted">
-            Your business name becomes your wallet’s Lightning address, so customers can pay you from any Lightning wallet, even away from the counter. It shows at the top of the POS.
-          </Body>
-          <Button
-            kind="plain"
-            label="Enter business name"
-            disabled={!connected || addrAsked === null}
-            onPress={async () => {
-              await writeAddressAsked();
-              setAddrAsked(true);
-            }}
-          />
-        </>
-      ) : !connected ? (
-        <Body tone="muted">Connect to set your business name.</Body>
-      ) : addr === undefined ? (
-        addrError ? null : <Body tone="muted">Loading…</Body>
-      ) : (
-        <>
-          <Field label="Business name" value={username} onChangeText={setUsername} autoCorrect={false} />
-          {wallet.lightningAddressDomain() ? (
-            <Body tone="muted">{`Your wallet address will be ${addressName(username) || "name"}@${wallet.lightningAddressDomain()}`}</Body>
-          ) : null}
-          <Button kind="plain" label="Save" onPress={registerAddress} busy={addrBusy} disabled={!addressName(username)} />
-          <Body tone="muted">Breez hosts this address. Payments to it go into this wallet.</Body>
-        </>
-      )}
-      <ErrorText error={addrError} />
+        )}
 
-      <Title>Backup words</Title>
-      {words ? (
-        <>
-          <Body>{words}</Body>
-          <Button kind="plain" label="Hide" onPress={() => setWords(null)} />
-        </>
-      ) : (
-        // PIN-07: the gate already checked the PIN; Android still asks for device unlock here.
-        <Button
-          kind="plain"
-          label="Show backup words"
-          onPress={async () => {
-            try {
-              setWords(await revealWords());
-            } catch (e) {
-              setError(errorMessage(e));
-            }
-          }}
-        />
-      )}
+      </Section>
 
-      <Title>Breez API key</Title>
-      <Body tone={keySource === "none" ? "warn" : "muted"}>
-        {keySource === "saved"
-          ? "Using the key you saved on this device."
-          : keySource === "built-in"
-            ? "Using the key built into this app."
-            : keySource === "none"
-              ? "No key yet. The wallet can’t connect without one."
-              : "Loading…"}
-      </Body>
-      <Field label={keySource === "none" ? "Your Breez API key" : "New Breez API key"} value={newKey} onChangeText={setNewKey} autoCapitalize="none" autoCorrect={false} />
-      <Button kind="plain" label="Save key" onPress={saveKey} busy={keyBusy} disabled={!cleanApiKey(newKey)} />
-      <Button kind="plain" label="Get a free key from Breez" onPress={() => void Linking.openURL(BREEZ_KEY_FORM)} />
-      <ErrorText error={keyError} />
+      {/* DES-19: the developer-only key and the recovery note sit under Advanced, closed unless a key is missing. */}
+      <Section title="Advanced">
+        {advancedOpen || keySource === "none" ? (
+          <>
+            <Title>Breez API key</Title>
+            <Body tone={keySource === "none" ? "warn" : "muted"}>
+              {keySource === "saved"
+                ? "Using the key you saved on this device."
+                : keySource === "built-in"
+                  ? "Using the key built into this app."
+                  : keySource === "none"
+                    ? "No key yet. The wallet can’t connect without one."
+                    : "Loading…"}
+            </Body>
+            <Field label={keySource === "none" ? "Your Breez API key" : "New Breez API key"} value={newKey} onChangeText={setNewKey} autoCapitalize="none" autoCorrect={false} />
+            <Button kind="plain" label="Save key" onPress={saveKey} busy={keyBusy} disabled={!cleanApiKey(newKey)} />
+            <Button kind="plain" label="Get a free key from Breez" onPress={() => void Linking.openURL(BREEZ_KEY_FORM)} />
+            <ErrorText error={keyError} />
 
-      <Title>Recovery</Title>
-      <Body tone="muted">Your 12 words can also recover your funds on-chain, without the Spark operators, through the Breez SDK’s unilateral exit.</Body>
-      <Button kind="plain" label="How unilateral exit works" onPress={() => void Linking.openURL(EXIT_DOCS)} />
+            <Title>Recovery</Title>
+            <Body tone="muted">Your 12 words can also recover your funds on-chain, without the Spark operators, through the Breez SDK’s unilateral exit.</Body>
+            <Button kind="plain" label="How unilateral exit works" onPress={() => void Linking.openURL(EXIT_DOCS)} />
+          </>
+        ) : (
+          <Button kind="plain" label="Show Breez API key and recovery" onPress={() => setAdvancedOpen(true)} />
+        )}
+      </Section>
 
-      <Title tone="bad">Danger zone</Title>
-      {danger === "toSats" ? (
-        <>
-          <Body tone="bad">{`All your ${STABLE_DISPLAY_LABEL} (${STABLE_DISPLAY_LABEL} ${formatEur(usdCents)}${usdEur}) becomes sats. New payments stay sats until you turn Stable on again.`}</Body>
-          <Button kind="danger" label={`Convert all ${STABLE_DISPLAY_LABEL} to sats`} onPress={runDanger} busy={dangerBusy} />
-          <Button kind="plain" label="Cancel" onPress={() => setDanger(null)} disabled={dangerBusy} />
-        </>
-      ) : danger === "toStable" ? (
-        <>
-          <Body tone="bad">{`All your sats (${sats.toLocaleString("en")}${satsEur}), your stack included, become ${STABLE_DISPLAY_LABEL}.`}</Body>
-          <Button kind="danger" label={`Convert all sats to ${STABLE_DISPLAY_LABEL}`} onPress={runDanger} busy={dangerBusy} />
-          <Button kind="plain" label="Cancel" onPress={() => setDanger(null)} disabled={dangerBusy} />
-        </>
-      ) : (
-        <>
-          <Button
-            kind="dangerPlain"
-            label={`Convert all ${STABLE_DISPLAY_LABEL} to sats`}
-            onPress={() => {
-              setDangerDone(null);
-              setDangerError(null);
-              setDanger("toSats");
-            }}
-            disabled={!connected || usdCents <= 0}
-          />
-          <Button
-            kind="dangerPlain"
-            label={`Convert all sats to ${STABLE_DISPLAY_LABEL}`}
-            onPress={() => {
-              setDangerDone(null);
-              setDangerError(null);
-              setDanger("toStable");
-            }}
-            disabled={!connected || sats <= 0}
-          />
-          <Button kind="dangerPlain" label="Log out" onPress={() => router.push("/logout")} />
-        </>
-      )}
-      {dangerDone ? <Body tone="good">{dangerDone}</Body> : null}
-      <ErrorText error={dangerError} />
+      <Section title="Danger zone" tone="bad">
+        {danger === "toSats" ? (
+          <>
+            <Body tone="bad">{`All your ${STABLE_DISPLAY_LABEL} (${STABLE_DISPLAY_LABEL} ${formatEur(usdCents)}${usdEur}) becomes sats. New payments stay sats until you turn Stable on again.`}</Body>
+            <Button kind="danger" label={`Convert all ${STABLE_DISPLAY_LABEL} to sats`} onPress={runDanger} busy={dangerBusy} />
+            <Button kind="plain" label="Cancel" onPress={() => setDanger(null)} disabled={dangerBusy} />
+          </>
+        ) : danger === "toStable" ? (
+          <>
+            <Body tone="bad">{`All your sats (${sats.toLocaleString("en")}${satsEur}), your stack included, become ${STABLE_DISPLAY_LABEL}.`}</Body>
+            <Button kind="danger" label={`Convert all sats to ${STABLE_DISPLAY_LABEL}`} onPress={runDanger} busy={dangerBusy} />
+            <Button kind="plain" label="Cancel" onPress={() => setDanger(null)} disabled={dangerBusy} />
+          </>
+        ) : (
+          <>
+            <Button
+              kind="dangerPlain"
+              label={`Convert all ${STABLE_DISPLAY_LABEL} to sats`}
+              onPress={() => {
+                setDangerDone(null);
+                setDangerError(null);
+                setDanger("toSats");
+              }}
+              disabled={!connected || usdCents <= 0}
+            />
+            <Button
+              kind="dangerPlain"
+              label={`Convert all sats to ${STABLE_DISPLAY_LABEL}`}
+              onPress={() => {
+                setDangerDone(null);
+                setDangerError(null);
+                setDanger("toStable");
+              }}
+              disabled={!connected || sats <= 0}
+            />
+            <Button kind="dangerPlain" label="Log out" onPress={() => router.push("/logout")} />
+          </>
+        )}
+        {dangerDone ? <Body tone="good">{dangerDone}</Body> : null}
+        <ErrorText error={dangerError} />
+      </Section>
     </Screen>
   );
 }

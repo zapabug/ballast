@@ -6,6 +6,7 @@
 // Needs a Chromium; set CHROMIUM=/path if it isn't /usr/bin/chromium.
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import { restoreWallet, typePin } from "./helpers.mjs";
 
 const base = process.argv[2] ?? "http://127.0.0.1:8765";
 const PIN = "246810";
@@ -62,16 +63,15 @@ const noBuiltInKey = await passKeyScreen(page);
 console.log(noBuiltInKey ? "ok  FR-04: no key → key screen first; Add it later reaches Create/Restore" : "note: build has a Breez key; key screen skipped (FR-03)");
 await page.getByRole("button", { name: "Create wallet" }).click();
 await page.getByText("Choose a PIN").waitFor();
-const pins = page.locator('input[type="password"]');
-await pins.nth(0).fill(PIN);
-await pins.nth(1).fill(PIN);
-await page.getByRole("button", { name: "Create wallet" }).click();
+await typePin(page, PIN); // DES-21: the PIN on the keypad, twice
+await page.getByText("Enter your PIN again").filter({ visible: true }).waitFor();
+await typePin(page, PIN);
 const words = await readWords(page);
 
-// HR-06: before the check, going to /receive must not show a receive form.
-await page.goto(`${base}/receive`);
-await readWords(page); // PIN-01: no PIN to open; backup-pending sends us to the words, not receive
-console.log("ok  HR-06: receive blocked before the backup check");
+// HR-06: before the check, going to the POS must not show a way to receive.
+await page.goto(`${base}/pos`);
+await readWords(page); // PIN-01: no PIN to open; backup-pending sends us to the words, not the POS
+console.log("ok  HR-06: receiving blocked before the backup check");
 
 // KEY-03: a wrong answer shows the words again.
 await page.getByRole("button", { name: "I wrote them down" }).filter({ visible: true }).click();
@@ -88,13 +88,14 @@ console.log("ok  M1-EC3: create → backup check → ready (lands on the POS)");
 await page.getByRole("button", { name: "Wallet" }).filter({ visible: true }).click();
 // PIN-03/PIN-04: the balance is behind the gate; a wrong PIN keeps it closed.
 await page.getByText("Enter PIN").filter({ visible: true }).waitFor();
-await page.locator('input[type="password"]').filter({ visible: true }).fill("000000");
-await page.getByRole("button", { name: "Unlock" }).filter({ visible: true }).click();
+await typePin(page, "000000");
 await page.getByText("Wrong PIN").filter({ visible: true }).waitFor();
-await page.locator('input[type="password"]').filter({ visible: true }).fill(PIN);
-await page.getByRole("button", { name: "Unlock" }).filter({ visible: true }).click();
-await page.getByText("Balance").filter({ visible: true }).waitFor();
-console.log("ok  PIN-03/PIN-04: home behind the gate; wrong PIN refused, right PIN opens");
+await typePin(page, PIN);
+await page.getByText("Wallet", { exact: true }).filter({ visible: true }).waitFor();
+console.log("ok  PIN-03/PIN-04/DES-21: the Wallet screen behind the gate; wrong PIN refused, right PIN opens");
+// DES-14: no Charge, Send or Receive sats on the Wallet screen.
+for (const gone of ["Charge (POS)", "Send", "Receive sats"]) assert.equal(await page.getByRole("button", { name: gone, exact: true }).filter({ visible: true }).count(), 0, `${gone} gone`);
+console.log("ok  DES-14: the Wallet screen has Cash out, Ledger and Settings only");
 
 // Without an API key the home screen must say so, not show a balance.
 const homeText = await page.locator("body").innerText();
@@ -109,16 +110,18 @@ assert.ok(!requests.some((r) => r.includes(phrase)), "phrase never sent");
 console.log(`ok  M1-EC7: seed not in storage or in ${requests.length} requests`);
 
 // --- reload: PIN-01, the wallet opens by itself straight into the POS ---
-await page.getByRole("button", { name: "Charge (POS)" }).filter({ visible: true }).click();
+// DES-14/DES-12: home is the POS; the header's back arrow returns to it.
+await page.getByRole("button", { name: "Back", exact: true }).filter({ visible: true }).click();
 await page.getByRole("button", { name: "Charge", exact: true }).filter({ visible: true }).waitFor();
+assert.equal(await page.getByRole("button", { name: "Back", exact: true }).filter({ visible: true }).count(), 0, "DES-12: no back arrow on the POS");
+console.log("ok  DES-12: back from the Wallet ends at the POS, which has no back arrow");
 await page.reload();
 await page.getByRole("button", { name: "Charge", exact: true }).filter({ visible: true }).waitFor();
 console.log("ok  PIN-01: reload opens straight into the POS with no PIN");
 
 // PIN-03 / PIN-07 / STB-07: settings sits behind the gate, and so do the backup words.
 await page.getByRole("button", { name: "Wallet" }).filter({ visible: true }).click();
-await page.locator('input[type="password"]').filter({ visible: true }).fill(PIN);
-await page.getByRole("button", { name: "Unlock" }).filter({ visible: true }).click();
+await typePin(page, PIN);
 await page.getByRole("button", { name: "Settings" }).filter({ visible: true }).click();
 await page.getByText("Held as USDB, a dollar token issued by Brale. Swaps run through Flashnet.").filter({ visible: true }).waitFor();
 if (noBuiltInKey) {
@@ -158,12 +161,7 @@ const ctxB = await browser.newContext();
 const pageB = await ctxB.newPage();
 await pageB.goto(base);
 await passKeyScreen(pageB);
-await pageB.getByRole("button", { name: "Restore from 12 words" }).click();
-await pageB.locator("textarea").fill(phrase);
-const pinsB = pageB.locator('input[type="password"]');
-await pinsB.nth(0).fill(PIN);
-await pinsB.nth(1).fill(PIN);
-await pageB.getByRole("button", { name: "Restore" }).click();
+await restoreWallet(pageB, phrase, PIN);
 await passStack(pageB);
 await pageB.getByRole("button", { name: "Charge" }).filter({ visible: true }).waitFor();
 console.log("ok  M1-EC6 (UI part): restore goes straight to the POS; balance match needs the API key");

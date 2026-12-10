@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { cashoutBack, logoutBack, posBack, settingsBack } from "../src/ui/backRules.ts";
 import { businessName } from "../src/ui/businessName.ts";
 import { addressName } from "../src/settings/addressName.ts";
+import { lastMonthRange } from "../src/ledger/csv.ts";
+import { stackLine, timeOfDay } from "../src/ui/walletText.ts";
+import { formatEur, satsToEurCents } from "../src/pos/convert.ts";
 import { contrastRatio } from "../src/ui/contrast.ts";
 import { TEXT_PAIRS } from "../src/ui/theme.ts";
 
@@ -60,4 +63,18 @@ test("DES-22 the business name becomes a LUD-16 address name", () => {
   assert.equal(addressName("café_42.madeira"), "cafe_42.madeira");
   assert.equal(addressName("--Ola!--"), "ola");
   assert.equal(addressName("€€€"), "");
+});
+
+test("DES-18 Last month: the calendar month before today's", () => {
+  assert.deepEqual(lastMonthRange("2026-12-10T18:00:00+00:00"), { from: "2026-11-01", to: "2026-11-30" });
+  assert.deepEqual(lastMonthRange("2027-01-05T09:00:00+00:00"), { from: "2026-12-01", to: "2026-12-31" });
+  assert.deepEqual(lastMonthRange("2028-03-01T09:00:00+00:00"), { from: "2028-02-01", to: "2028-02-29" });
+});
+
+test("DES-16 the stack line shows its euro value; DES-20 times are 24-hour in Madeira", () => {
+  assert.equal(stackLine(11489, 45000), `Stack: 11,489 sats ≈ €${formatEur(satsToEurCents(11489, 45000))}`);
+  assert.equal(stackLine(0, undefined), "Stack: 0 sats");
+  // 2026-12-10 17:04:30 UTC is 17:04 in Madeira (UTC+0 in winter); 2026-07-01 17:04 UTC is 18:04 (UTC+1).
+  assert.equal(timeOfDay(Date.UTC(2026, 11, 10, 17, 4, 30)), "17:04");
+  assert.equal(timeOfDay(Date.UTC(2026, 6, 1, 17, 4, 0)), "18:04");
 });
