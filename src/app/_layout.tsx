@@ -1,3 +1,4 @@
+import "@/polyfills"; // first: crypto.getRandomValues on Android
 import { useEffect, useState } from "react";
 import { Stack } from "expo-router";
 import { WalletProvider } from "@/state/WalletContext";
