@@ -135,6 +135,25 @@ drastic settings".
      cash-out addresses, the saved Breez API key) and Breez's local wallet data.
   5. The app returns to the first screen (Create or Restore).
 
+## Part D — Paying while Breez reorganizes the wallet *(zapa 2026-12-10)*
+
+After every payment, sent or received, Breez reorganizes the wallet's sats ("leaves") in the
+background. While it runs, those sats can't be spent, and a payment fails with "Failed to
+select leaves". A sale, the conversion after it, and a cash-out from USD (which turns USD into
+sats first) each set one off, so on the first phone test both a conversion and a cash-out hit
+it.
+
+- **STK-16** Before every payment Ballast makes (a cash-out, a Send, a conversion of the sats
+  above the stack, and the two danger-zone conversions), it waits until Breez reports the
+  reorganizing is done, at most NUM-19. The cash-out and Send screens say "Finishing the last
+  payment…" while it waits (the danger-zone buttons stay busy). Past NUM-19 it pays anyway,
+  because Breez may have finished without saying so.
+- **STK-17** If a payment still fails with that error, Ballast waits again (STK-16) and tries
+  once more by itself. A payment from USD whose USD was already turned into sats by the
+  failed try is paid from sats the second time, so nothing is converted twice. If the
+  second try fails, the failure shows as before. The stack runner doesn't start a
+  conversion while Breez is reorganizing; it starts when Breez is done.
+
 ## Numbers
 
 - **NUM-17** Monthly stack: set by the merchant at setup in EUR, prefilled €0 *(zapa)*, and
@@ -142,6 +161,8 @@ drastic settings".
 - **NUM-18** Retrying a failed conversion: first after 30 s, then doubling, at most 1 h. The first
   failure in a row isn't shown; from the second it is (STK-07).
   PROPOSED; it is the schedule Breez itself used.
+- **NUM-19** Longest wait for Breez to finish reorganizing before paying: 60 s (STK-16).
+  PROPOSED.
 - NUM-08 (Stable on for new wallets), NUM-10 (slippage) and NUM-13 (time zone) apply as
   written.
 
@@ -160,7 +181,9 @@ drastic settings".
   - the stack clamped to the sats balance;
   - the amount above the stack, and the quote scale-down;
   - choosing the cash-out source: USD, sats, or both;
-  - the retry delays.
+  - the retry delays;
+  - waiting for the reorganizing (done, or NUM-19 passed), and the one retry after
+    "Failed to select leaves", from sats when the USD was already converted.
 - `npx tsc --noEmit`, `npx expo lint`, `npm run check:seed`, web export, e2e m1 (setup now
   asks for the monthly stack), m2, m5.
 - zapa, with real sats (at most NUM-12):

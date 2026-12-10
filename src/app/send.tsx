@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Redirect } from "expo-router";
 import { useWallet } from "@/state/WalletContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
+import { sendWhenLeavesFree } from "@/wallet/leaves";
 import { AdminGate } from "@/ui/AdminGate";
 import { useNow } from "@/ui/useNow";
 import type { PreparedSend, SendTarget, WalletPayment } from "@/wallet/adapter";
@@ -24,6 +25,8 @@ function SendInner() {
   const [prepared, setPrepared] = useState<PreparedSend | null>(null);
   const [result, setResult] = useState<WalletPayment | null>(null);
   const [busy, setBusy] = useState(false);
+  /** STK-16: waiting for Breez to finish reorganizing the wallet before paying. */
+  const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const now = useNow();
   if (guard) return <Redirect href={guard} />;
@@ -68,12 +71,13 @@ function SendInner() {
         <Big>{prepared.amountSats.toLocaleString("en")} sats</Big>
         <Body>Fee {prepared.feeSats.toLocaleString("en")} sats</Body>
         <ErrorText error={error} />
+        {waiting ? <Body tone="muted">Finishing the last payment…</Body> : null}
         <Button
           label="Send"
           busy={busy}
           onPress={() =>
             run(async () => {
-              setResult(await wallet.send(prepared));
+              setResult(await sendWhenLeavesFree(wallet, prepared, setWaiting)); // STK-16/STK-17
               await refreshBalances();
               unhold();
             })

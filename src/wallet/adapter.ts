@@ -98,7 +98,8 @@ export interface LightningAddress {
   username: string;
 }
 
-export type WalletEvent = { kind: "payment"; payment: WalletPayment } | { kind: "synced" };
+/** "leaves-free": Breez finished reorganizing the wallet's leaves (STK-16). */
+export type WalletEvent = { kind: "payment"; payment: WalletPayment } | { kind: "synced" } | { kind: "leaves-free" };
 
 /** STK-09/STK-11: which balance a payment is paid from. "stable" asks the SDK to convert the USD it needs. */
 export type PaySource = "sats" | "stable";
@@ -139,6 +140,10 @@ export interface WalletAdapter {
   convertToStable(maxSats: number, usdPerBtc: number): Promise<{ satsIn: number; tokensOut: bigint }>;
   /** STK-10/STK-13: converts the whole stable balance to sats inside the wallet. */
   convertAllToSats(): Promise<{ tokensIn: bigint; satsOut: number }>;
+  /** STK-16: Breez is reorganizing the wallet's leaves (it does after every payment). */
+  leavesBusy(): boolean;
+  /** STK-16: resolves when Breez is done reorganizing, or after maxMs. */
+  waitForLeaves(maxMs: number): Promise<void>;
   /** JW-01: the Lightning address registered for this wallet, if any. Asks Breez's LNURL server (JW-03: only after the merchant opted in). */
   lightningAddress(): Promise<LightningAddress | undefined>;
   /** JW-03: the domain an address gets (the SDK's LNURL domain), known once connected. */

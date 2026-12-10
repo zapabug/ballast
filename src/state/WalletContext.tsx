@@ -109,6 +109,7 @@ export function WalletProvider({ children, onReset }: { children: ReactNode; onR
             void refreshBalances();
             r.kick(); // STK-04/STK-06: sort new payments, convert what is above the stack
           }
+          if (e.kind === "leaves-free") r.kick(); // STK-17: a conversion that waited for Breez
         });
         setConnected(true);
         setBalances(await wallet.getBalances());

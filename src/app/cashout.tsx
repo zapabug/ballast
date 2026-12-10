@@ -20,6 +20,7 @@ import type { PaySource, PreparedSend, SendTarget, WalletPayment } from "@/walle
 import { CASHOUT_ALL_RESERVE_PERCENT, STABLE_DISPLAY_LABEL } from "@/config/numbers";
 import { useNow } from "@/ui/useNow";
 import { useReadyGuard } from "@/ui/useReadyWallet";
+import { convertAllToSatsWhenLeavesFree, sendWhenLeavesFree } from "@/wallet/leaves";
 import { AdminGate } from "@/ui/AdminGate";
 import { Big, Body, Button, ErrorText, Field, Screen, Title, errorMessage, usePalette } from "@/ui/kit";
 
@@ -47,6 +48,8 @@ function CashOutInner() {
   const [both, setBoth] = useState<{ usdCents: number; stackSats: number; amountSats: number | undefined } | null>(null);
   /** STK-10: USD cents already turned into sats for this cash-out (counted in the record). */
   const [preConvertedUsd, setPreConvertedUsd] = useState(0);
+  /** STK-16: waiting for Breez to finish reorganizing the wallet before paying. */
+  const [waiting, setWaiting] = useState(false);
   const release = useRef<(() => void) | null>(null);
   const [result, setResult] = useState<{ payment: WalletPayment | null; cashoutId: string } | null>(null);
   const [nameToSave, setNameToSave] = useState("");
@@ -161,7 +164,7 @@ function CashOutInner() {
           }),
         );
         try {
-          const payment = await wallet.send(p);
+          const payment = await sendWhenLeavesFree(wallet, p, setWaiting); // STK-16/STK-17
           await settleCashout(cashoutId, { status: payment.status, feeSats: payment.feesSats });
           setResult({ payment, cashoutId });
         } catch (e) {
@@ -189,6 +192,7 @@ function CashOutInner() {
         )}
         {preConvertedUsd > 0 ? <Body tone="muted">{`${STABLE_DISPLAY_LABEL} ${formatEur(preConvertedUsd)} was turned into sats for this.`}</Body> : null}
         <ErrorText error={error} />
+        {waiting ? <Body tone="muted">Finishing the last payment…</Body> : null}
         <Button label="Send" onPress={send} busy={busy} />
         <Button kind="plain" label="Cancel" onPress={reset} />
       </Screen>
@@ -200,7 +204,8 @@ function CashOutInner() {
     const eurOfUsd = rate?.usdPerBtc ? ` (≈ €${formatEur(Math.round((both.usdCents * rate.eurPerBtc) / rate.usdPerBtc))})` : "";
     const go = () =>
       run(async () => {
-        await wallet.convertAllToSats(); // conversions are held, so the runner won't turn these back yet
+        // Conversions are held, so the runner won't turn these back yet. STK-16/STK-17.
+        await convertAllToSatsWhenLeavesFree(wallet, setWaiting);
         setPreConvertedUsd(both.usdCents);
         await refreshBalances();
         setPrepared(await wallet.prepareSend(target, both.amountSats, "sats"));
@@ -216,6 +221,7 @@ function CashOutInner() {
         </Body>
         <Body tone="muted">{`If you cancel after this, the extra sats go back to ${STABLE_DISPLAY_LABEL} at the next conversion, which costs a conversion fee.`}</Body>
         <ErrorText error={error} />
+        {waiting ? <Body tone="muted">Finishing the last payment…</Body> : null}
         <Button label={`Turn ${STABLE_DISPLAY_LABEL} into sats and continue`} onPress={go} busy={busy} />
         <Button kind="plain" label="Cancel" onPress={reset} disabled={busy} />
       </Screen>

@@ -42,6 +42,7 @@ import {
   type WalletPayment,
 } from "./adapter";
 import { maxQuoteSats, scaleTokens, tokensForSats } from "../stack/rules";
+import { createLeavesGate, type OptimizationStep } from "./leaves";
 
 /** STK-06: how many times a quote is scaled down before the conversion waits for the next run. */
 const QUOTE_TRIES = 3;
@@ -141,6 +142,7 @@ export function createWallet(): WalletAdapter {
   let slippageBps = 0;
   let ownAddress: string | null = null;
   let decimals: number | null = null;
+  const leaves = createLeavesGate(); // STK-16
 
   const need = (): BreezSdkInterface => {
     if (!sdk) throw new NotConnectedError();
@@ -190,6 +192,7 @@ export function createWallet(): WalletAdapter {
       const s = sdk;
       sdk = null;
       ownAddress = null;
+      leaves.reset();
       await s.disconnect();
     },
 
@@ -377,10 +380,25 @@ export function createWallet(): WalletAdapter {
       return { tokensIn: held, satsOut: Number(prepared.amount) };
     },
 
+    leavesBusy: () => leaves.busy(),
+    waitForLeaves: (maxMs) => leaves.wait(maxMs),
+
     async onEvent(listener: (e: WalletEvent) => void) {
       const s = need();
       const id = await s.addEventListener({
         onEvent: async (e: SdkEvent) => {
+          // Dev builds only: when Breez reorganizes leaves (after every payment), to match
+          // against "Failed to select leaves" errors in the Metro log.
+          if (e.tag === SdkEvent_Tags.AutoOptimization) {
+            const o = e.inner.optimizationEvent;
+            if (__DEV__) console.log(`[ballast leaves] ${new Date().toISOString().slice(11, 19)} optimization ${o.tag} ${JSON.stringify("inner" in o ? o.inner : {})}`);
+            // "Started" → "started": the web SDK's names (STK-16).
+            const step = (o.tag.charAt(0).toLowerCase() + o.tag.slice(1)) as OptimizationStep;
+            if (leaves.onStep(step)) listener({ kind: "leaves-free" });
+          }
+          if (__DEV__ && (e.tag === SdkEvent_Tags.PaymentSucceeded || e.tag === SdkEvent_Tags.PaymentPending || e.tag === SdkEvent_Tags.PaymentFailed)) {
+            console.log(`[ballast leaves] ${new Date().toISOString().slice(11, 19)} ${e.tag}`);
+          }
           if (e.tag === SdkEvent_Tags.Synced) listener({ kind: "synced" });
           else if (e.tag === SdkEvent_Tags.PaymentSucceeded || e.tag === SdkEvent_Tags.PaymentPending || e.tag === SdkEvent_Tags.PaymentFailed) {
             listener({ kind: "payment", payment: toWalletPayment(e.inner.payment) });

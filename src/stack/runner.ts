@@ -16,6 +16,7 @@ import {
 } from "./rules";
 import { RATE_REFRESH_SECS, STABLE_DEFAULT_ON, STACK_DEFAULT_EUR_CENTS, STACK_SORT_PAGE_SIZE } from "@/config/numbers";
 import { errorMessage } from "@/errors";
+import { convertAllToSatsWhenLeavesFree } from "@/wallet/leaves";
 
 export interface StackStatus {
   /** A conversion to USD is running. */
@@ -129,6 +130,7 @@ export function createStackRunner(deps: {
     if (!quiet || holds > 0 || !r.usdPerBtc) return;
     if (!s.stableOn) return settle();
     if (Date.now() < retryAtMs) return;
+    if (wallet.leavesBusy()) return; // STK-17: converts when Breez is done ("leaves-free" kicks)
     if (!minsRead) {
       minToStableSats = (await wallet.conversionMins()).toStableSats;
       minsRead = true;
@@ -208,7 +210,7 @@ export function createStackRunner(deps: {
     },
     async convertAllToSats() {
       await exclusive(async () => {
-        await wallet.convertAllToSats();
+        await convertAllToSatsWhenLeavesFree(wallet); // STK-16/STK-17
         const bal = await wallet.getBalances();
         const s = await load(bal.sats);
         await save({ ...s, stableOn: false, stackSats: bal.sats });

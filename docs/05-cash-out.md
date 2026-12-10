@@ -31,7 +31,8 @@ know or care which offramp it is (zapa 2026-11-13: "any Lightning invoice").
 - **CSH-04** Sending must use the SDK's prepare → send flow, with Stable Balance
   conversion as the SDK sets it up (docs/04).
   *Changed by feat-stack (2026-12-10): the cash-out pays from USD first and asks the SDK for
-  that conversion itself (STK-09, STK-10).*
+  that conversion itself (STK-09, STK-10). Before sending it waits for Breez's leaf
+  reorganizing, and it retries once after "Failed to select leaves" (STK-16, STK-17).*
 - **CSH-05** The cash-out record (docs/06) is written at `sending` and updated at
   `sent`/`failed`, so a crash mid-send still leaves a record.
 - **CSH-06** The app must not suggest, rank or link to any offramp. A one-line help text

@@ -13,6 +13,7 @@ import {
 } from "./adapter.ts";
 import { toConversionQuote, toSendTarget, toWalletPayment } from "./breezMap.ts";
 import { maxQuoteSats, scaleTokens, tokensForSats } from "../stack/rules.ts";
+import { createLeavesGate } from "./leaves.ts";
 
 /** STK-06: how many times a quote is scaled down before the conversion waits for the next run. */
 const QUOTE_TRIES = 3;
@@ -24,6 +25,7 @@ export function createWallet(): WalletAdapter {
   let slippageBps = 0;
   let ownAddress: string | null = null;
   let decimals: number | null = null;
+  const leaves = createLeavesGate(); // STK-16
 
   const need = (): BreezSdk => {
     if (!sdk) throw new NotConnectedError();
@@ -68,6 +70,7 @@ export function createWallet(): WalletAdapter {
       const s = sdk;
       sdk = null;
       ownAddress = null;
+      leaves.reset();
       await s.disconnect();
     },
 
@@ -250,10 +253,14 @@ export function createWallet(): WalletAdapter {
       return { tokensIn: held, satsOut: Number(prepared.amount) };
     },
 
+    leavesBusy: () => leaves.busy(),
+    waitForLeaves: (maxMs) => leaves.wait(maxMs),
+
     async onEvent(listener: (e: WalletEvent) => void) {
       const s = need();
       const id = await s.addEventListener({
         onEvent: (e) => {
+          if (e.type === "autoOptimization" && leaves.onStep(e.optimizationEvent.type)) listener({ kind: "leaves-free" });
           if (e.type === "synced") listener({ kind: "synced" });
           else if (e.type === "paymentSucceeded" || e.type === "paymentPending" || e.type === "paymentFailed") {
             listener({ kind: "payment", payment: toWalletPayment(e.payment) });

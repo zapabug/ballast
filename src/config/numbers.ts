@@ -31,6 +31,8 @@ export const CONVERSION_RETRY_FIRST_SECS = 30;
 export const CONVERSION_RETRY_MAX_SECS = 3600;
 /** NUM-18 / STK-07 Failures in a row that stay quiet ("Converting…") before the failure shows. */
 export const CONVERSION_QUIET_FAILURES = 1;
+/** NUM-19 / STK-16 Longest wait for Breez's leaf reorganizing before a payment, seconds; then pay anyway. */
+export const LEAVES_WAIT_MAX_SECS = 60;
 
 /** KEY-03 Word positions asked in the backup check. */
 export const BACKUP_CHECK_WORDS = 3;
