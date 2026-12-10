@@ -43,9 +43,8 @@ import {
 } from "./adapter";
 import { maxQuoteSats, scaleTokens, tokensForSats } from "../stack/rules";
 import { createLeavesGate, type OptimizationStep } from "./leaves";
+import { CONVERSION_QUOTE_TRIES } from "../config/numbers";
 
-/** STK-06: how many times a quote is scaled down before the conversion waits for the next run. */
-const QUOTE_TRIES = 3;
 const METHOD: Partial<Record<PaymentMethod, WalletPayment["method"]>> = {
   [PaymentMethod.Lightning]: "lightning",
   [PaymentMethod.Spark]: "spark",
@@ -345,7 +344,7 @@ export function createWallet(): WalletAdapter {
       const input = await sparkAddress();
       const allowed = maxQuoteSats(maxSats, slippageBps);
       let tokens = tokensForSats(maxSats, usdPerBtc, await stableDecimals(), slippageBps);
-      for (let i = 0; i < QUOTE_TRIES && tokens > 0n; i++) {
+      for (let i = 0; i < CONVERSION_QUOTE_TRIES && tokens > 0n; i++) {
         const prepared = await s.prepareSendPayment({
           paymentRequest: PaymentRequest.Input.new({ input }),
           amount: tokens,

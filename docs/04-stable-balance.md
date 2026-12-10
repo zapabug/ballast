@@ -34,13 +34,13 @@ STB-01, STB-02 and STB-03 are replaced by STK-01..STK-08. STB-04, STB-05 and STB
   failure.
 - **STB-06** The stable token is configured by its token identifier in
   `src/config/numbers.ts`, with the label "USD". OPEN (decide during build): the exact
-  USDB mainnet identifier, copied from Breez's docs when M3 starts and noted in
-  planning.md.
+  USDB mainnet identifier, copied from Breez's docs when M3 starts (the source and date
+  sit beside it in `src/config/numbers.ts`).
 - **STB-07** The app must not claim the stable balance is euros, insured or risk-free. A
   one-line note in settings says: "Held as USDB, a dollar token issued by Brale. Swaps run
   through Flashnet." PROPOSED wording.
 
 ## Not in this feat
 
-A "keep X sats, stabilize the rest" reserve (needs our own logic; OPEN in planning.md), a
+A "keep X sats, stabilize the rest" reserve (since built as the monthly stack, feat-stack), a
 EUR stablecoin, holding USDT/USDC directly.

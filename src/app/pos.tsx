@@ -9,7 +9,7 @@ import { useReadyGuard } from "@/ui/useReadyWallet";
 import { useEurRate } from "@/rates/useEurRate";
 import { rateIsFresh } from "@/rates/fresh";
 import { eurCentsToSats, formatEur, keypadToCents } from "@/pos/convert";
-import { LABEL_MAX_CHARS, MIN_CHARGE_EUR_CENTS } from "@/config/numbers";
+import { LABEL_MAX_CHARS, MIN_CHARGE_EUR_CENTS, PAID_VIBRATION_MS } from "@/config/numbers";
 import { readSavedAddress } from "@/settings/lightningAddress";
 import { Keypad } from "@/ui/Keypad";
 import { InvoiceQr } from "@/ui/InvoiceQr";
@@ -41,7 +41,7 @@ export default function Pos() {
   // POS-06 (PROPOSED): a short vibration when paid, where the device supports it.
   const isPaid = sale?.status === "paid";
   useEffect(() => {
-    if (isPaid && Platform.OS === "web" && typeof navigator !== "undefined") navigator.vibrate?.(200);
+    if (isPaid && Platform.OS === "web" && typeof navigator !== "undefined") navigator.vibrate?.(PAID_VIBRATION_MS);
   }, [isPaid]);
 
   if (guard) return <Redirect href={guard} />;

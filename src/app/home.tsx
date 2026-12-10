@@ -9,7 +9,7 @@ import { isoInZone, dayOf } from "@/ledger/time";
 import { formatEur, satsToEurCents } from "@/pos/convert";
 import { tokenToUsdCents, usdCentsToEurCents } from "@/stable/math";
 import type { ConversionState } from "@/wallet/adapter";
-import { STABLE_DISPLAY_LABEL } from "@/config/numbers";
+import { CONVERSION_STATUS_LOOKBACK, STABLE_DISPLAY_LABEL } from "@/config/numbers";
 import { useNow } from "@/ui/useNow";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { AdminGate } from "@/ui/AdminGate";
@@ -35,7 +35,7 @@ function HomeView() {
   useEffect(() => {
     if (!connected) return;
     let live = true;
-    wallet.listPayments(20).then((ps) => {
+    wallet.listPayments(CONVERSION_STATUS_LOOKBACK).then((ps) => {
       const p = ps.find((x) => x.conversion);
       if (live && p?.conversion) setLastConversion(p.conversion);
     });

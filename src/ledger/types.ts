@@ -24,7 +24,7 @@ export const SALE_FIELDS = [
   "rate_source", "payment_hash", "status", "late", "paid_at", "cashout_id",
 ] as const satisfies readonly (keyof Sale)[];
 
-/** Kept beside a sale for expiry checks; not a ledger column (see planning.md). */
+/** Kept beside a sale for expiry checks (LIM-01); not a ledger column. */
 export interface SaleRow extends Sale {
   /** Unix seconds when the invoice expires; 0 before it is invoiced. */
   expires_at: number;

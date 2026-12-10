@@ -71,7 +71,7 @@ Madeira merchants (cafés, shops, tour desks) who want to take bitcoin without h
    custodial.
 3. **Build:** Breez SDK WASM runs inside an Expo web (PWA) build. Settled in M1.
 
-## Out of scope (see planning.md "Open questions")
+## Out of scope
 
 P2P sales over SEPA, a "keep X sats" reserve, a EUR stablecoin, iOS, integration with
 Just Works, our own fee, regularization for our own services.

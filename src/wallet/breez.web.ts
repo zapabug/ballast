@@ -14,9 +14,7 @@ import {
 import { toConversionQuote, toSendTarget, toWalletPayment } from "./breezMap.ts";
 import { maxQuoteSats, scaleTokens, tokensForSats } from "../stack/rules.ts";
 import { createLeavesGate } from "./leaves.ts";
-
-/** STK-06: how many times a quote is scaled down before the conversion waits for the next run. */
-const QUOTE_TRIES = 3;
+import { CONVERSION_QUOTE_TRIES } from "../config/numbers.ts";
 
 export function createWallet(): WalletAdapter {
   let sdk: BreezSdk | null = null;
@@ -220,7 +218,7 @@ export function createWallet(): WalletAdapter {
       const input = await sparkAddress();
       const allowed = maxQuoteSats(maxSats, slippageBps);
       let tokens = tokensForSats(maxSats, usdPerBtc, await stableDecimals(), slippageBps);
-      for (let i = 0; i < QUOTE_TRIES && tokens > 0n; i++) {
+      for (let i = 0; i < CONVERSION_QUOTE_TRIES && tokens > 0n; i++) {
         const prepared = await s.prepareSendPayment({
           paymentRequest: { type: "input", input },
           amount: tokens,

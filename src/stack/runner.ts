@@ -16,7 +16,7 @@ import {
   syncedThisSession,
   type StackState,
 } from "./rules";
-import { RATE_REFRESH_SECS, STABLE_DEFAULT_ON, STACK_DEFAULT_EUR_CENTS, STACK_SORT_PAGE_SIZE } from "@/config/numbers";
+import { RATE_REFRESH_SECS, STABLE_DEFAULT_ON, STACK_DEFAULT_EUR_CENTS, STACK_SORT_MAX_PAGES, STACK_SORT_PAGE_SIZE } from "@/config/numbers";
 import { errorMessage } from "@/errors";
 import { rateIsFresh, type EurRate } from "@/rates/fresh";
 import { convertAllToSatsWhenLeavesFree } from "@/wallet/leaves";
@@ -45,9 +45,6 @@ export interface StackRunner {
   convertAllToStable(): Promise<void>;
   stop(): void;
 }
-
-/** Most pages read back through the payment history in one pass. */
-const MAX_PAGES = 20;
 
 /** STK-05: what update and the danger-zone conversions say before the stack is set up. */
 export const NOT_SYNCED_YET = "The wallet is still syncing. Try again in a moment.";
@@ -123,7 +120,7 @@ export function createStackRunner(deps: {
   /** Payments at or after `from`, newest first, read page by page. */
   const paymentsSince = async (from: number): Promise<WalletPayment[]> => {
     const out: WalletPayment[] = [];
-    for (let page = 0; page < MAX_PAGES; page++) {
+    for (let page = 0; page < STACK_SORT_MAX_PAGES; page++) {
       const batch = await wallet.listPayments(STACK_SORT_PAGE_SIZE, page * STACK_SORT_PAGE_SIZE);
       out.push(...batch);
       if (batch.length < STACK_SORT_PAGE_SIZE || batch.some((p) => p.timestamp < from)) break;

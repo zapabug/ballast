@@ -1,6 +1,7 @@
 // Sale state rules (docs/02 "Sale", BEH-03..07). Pure functions: the store saves what they return.
 import type { SaleRow } from "./types.ts";
 import { dayOf, isoInZone } from "./time.ts";
+import { RATE_SOURCE } from "../config/numbers.ts";
 
 export interface NewSaleInput {
   saleId: string;
@@ -21,7 +22,7 @@ export function draftSale(i: NewSaleInput): SaleRow {
     sats: i.sats,
     rate_eur_per_btc: i.eurPerBtc.toFixed(2),
     rate_time: isoInZone(i.rateFetchedAtMs),
-    rate_source: "breez",
+    rate_source: RATE_SOURCE, // NUM-01
     payment_hash: "",
     status: "draft",
     late: false,

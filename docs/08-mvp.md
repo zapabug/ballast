@@ -59,7 +59,7 @@ send, batch.
 - **M4-EC2** After `sent`, all earlier paid sales carry that `cashout_id` (BEH-08).
   *(machine read of the ledger)*
 - **M4-EC3** zapa confirms EUR arrived at the bank (or the exchange's EUR balance), with
-  the amount and the time it took noted in build.md. *(user)*
+  the amount and the time it took written down. *(user)*
 - **M4-EC4** A failed send (e.g. an expired invoice) records `failed` and batches no
   sales. *(user)*
 

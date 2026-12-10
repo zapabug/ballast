@@ -43,9 +43,9 @@ export const PIN_LENGTH = 6;
 /** POS-02 Item label max length. */
 export const LABEL_MAX_CHARS = 40;
 
-/** How often stored invoiced sales are checked for expiry and payments, seconds (implementation detail; see planning.md). */
+/** LIM-01 How often stored invoiced sales are checked for expiry and payments, seconds. */
 export const LEDGER_SWEEP_SECS = 15;
-/** How many recent wallet payments are matched against open sales when reconciling. */
+/** LIM-02 How many recent wallet payments are matched against open sales when reconciling. */
 export const RECONCILE_PAYMENT_LIMIT = 200;
 
 /** STB-06 The stable token: USDB on mainnet, id copied from Breez's Stable Balance docs on 2026-11-13. */
@@ -53,7 +53,17 @@ export const STABLE_TOKEN_ID = "btkn1xgrvjwey5ngcagvap2dzzvsy4uk8ua9x69k82dwvt5e
 /** STB-06 What the merchant sees. */
 export const STABLE_DISPLAY_LABEL = "USD";
 
-/** LED-09: page size when reading the wallet's payment history to rebuild sales. */
+/** LIM-03 / LED-09: page size when reading the wallet's payment history to rebuild sales. */
 export const RESTORE_PAGE_SIZE = 100;
-/** STK-04: page size when reading the wallet's payment history to sort new payments into the stack. */
+/** LIM-04 / STK-04: page size when reading the wallet's payment history to sort new payments into the stack. */
 export const STACK_SORT_PAGE_SIZE = 50;
+/** LIM-05 / STK-04: most pages read back through the payment history in one stack pass. */
+export const STACK_SORT_MAX_PAGES = 20;
+/** LIM-06 / STK-06: times a quote is scaled down before the conversion waits for the next run. */
+export const CONVERSION_QUOTE_TRIES = 3;
+/** LIM-07 Most digits on the POS keypad: 9,999,999.99 EUR (NUM-07, the largest charge, is OPEN). */
+export const KEYPAD_MAX_DIGITS = 9;
+/** LIM-08 / POS-06: vibration when a sale is paid, milliseconds. */
+export const PAID_VIBRATION_MS = 200;
+/** LIM-09 / STB-05: recent payments read for the conversion status on the wallet screen. */
+export const CONVERSION_STATUS_LOOKBACK = 20;

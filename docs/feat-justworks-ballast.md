@@ -144,7 +144,7 @@ the default story and stable is the merchant's choice.
 ## Milestones (each ends with exit criteria; real-sats items are zapa's, on a device)
 
 - **M-JW1 — Address.** JW-01..06. Exit: a registered address resolves; the live
-  `/.well-known/lnurlp/<name>` response is saved in planning.md with `allowsNostr` and
+  `/.well-known/lnurlp/<name>` response is saved, with `allowsNostr` and
   `nostrPubkey` noted; an offline test is recorded; a Business table bill on the `direct`
   rail paid to that address arrives in Ballast. *(user, real wallet and a test mint
   already work for the Business side)*

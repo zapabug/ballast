@@ -14,7 +14,7 @@
 | Licence | MIT | settled |
 
 - **ARC-01** Versions must be pinned to exact numbers (no `^`/`~`) in `package.json`
-  when M1 starts, and recorded in `AGENTS.md`. OPEN (decide during build): which Expo SDK
+  when M1 starts; `package.json` and `package-lock.json` are the record. OPEN (decide during build): which Expo SDK
   and Breez SDK versions; proposed default = latest stable release on the day M1 starts.
 - **ARC-02** If the Breez WASM package can't run inside the Expo web build (Metro bundler,
   WASM loading), M1 stops and the fallback is decided with zapa. OPEN (decide during

@@ -76,3 +76,20 @@
 | NUM-17 | Monthly stack | the EUR value of payments kept as sats each month; set at setup, prefilled €0 (0 = everything stable), changeable in Settings (feat-stack, STK-03) | settled (zapa 2026-12-10) |
 | NUM-18 | Conversion retry after a failure | 30 s, doubling, at most 1 h; the first failure in a row isn't shown, from the second it is (feat-stack, STK-07) | retry PROPOSED (Breez's own schedule); quiet first failure settled (zapa 2026-12-10) |
 | NUM-19 | Longest wait for Breez's leaf reorganizing before a payment or a conversion | 60 s from when it started, then pay or convert anyway (feat-stack, STK-16, STK-17) | PROPOSED |
+
+## Implementation limits
+
+Numbers the code needs that aren't money or behaviour rules: how often, how many, how long.
+They live in `src/config/numbers.ts` like the NUM rows. PROPOSED unless marked.
+
+| ID | What | Value |
+|---|---|---|
+| LIM-01 | How often stored invoiced sales are checked for expiry and payments | every 15 s |
+| LIM-02 | Recent wallet payments matched against open sales when reconciling | 200 |
+| LIM-03 | Page size when reading the payment history to rebuild sales (LED-09) | 100 |
+| LIM-04 | Page size when reading the payment history to sort payments into the stack (STK-04) | 50 |
+| LIM-05 | Most pages read in one stack pass (STK-04) | 20 |
+| LIM-06 | Times a conversion quote is scaled down before the conversion waits for the next run (STK-06) | 3 |
+| LIM-07 | Most digits on the POS keypad (€9,999,999.99; NUM-07 is still OPEN) | 9 |
+| LIM-08 | Vibration when a sale is paid, where the device supports it (POS-06) | 200 ms |
+| LIM-09 | Recent payments read for the conversion status on the wallet screen (STB-05) | 20 |
