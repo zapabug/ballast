@@ -1,0 +1,291 @@
+# Ballast — feat: design pass (the look, motion, back gestures, the brandmark)
+
+Status: asked for by zapa 2026-12-10, after the audit fixes. Branch `feat/design-pass`.
+What zapa settled is marked *(zapa)*. Everything else is Claude's proposal and needs zapa's
+yes. zapa answered every question the same day, which is the go to build.
+
+zapa's words: "we need to look at visitas app and jukester, ofc this is not a fun app like
+jukester but the player feels nice and unique"; "opening animations, payment sending and
+received animations"; "replace all icon with our brandmark.png"; "handle swipe actions as
+back button"; "the wallet should read ballast as is on top left of pos with business
+name/wallet in the center being able to easily copy and send". Earlier the same day: show
+the Lightning address on the POS, "maybe show only the business name, and Copy copies the
+full address"; Send is left over from M1; Settings should show the stack's euro value.
+
+## Where the look comes from
+
+- **Jukestr's player** (built from the Madstr.tv repo) is drawn as a machine:
+  - an orange plastic body with a black outline and a hard black shadow;
+  - dark windows set into the body;
+  - domed buttons that sink when pressed;
+  - a Play button that *is* the logo.
+
+  That is why it feels physical and its own.
+- **Visitas** (madfree/visits) is calm and practical: a dark background, one accent, nothing
+  extra, and actions within thumb reach.
+  - This describes the version on GitHub, last changed 2026-11-05.
+  - zapa has a newer design that isn't pushed yet. This part is looked at again once it is.
+- **Ballast takes the machine for the till only:** the POS keypad and Charge. Everything else
+  takes Visitas's calm. Nothing is playful, because Ballast is a work tool *(zapa: "not a fun
+  app")*: no stickers, no tilt, no glow, no second accent colour.
+
+## Part A — The look
+
+- **DES-01 Dark always** *(zapa)*, whatever the phone's setting, as in Visitas. The light palette goes.
+  The invoice QR stays on a white card, for scanners (POS-08).
+- **DES-02 Colours** live in one file, `src/ui/theme.ts`, and nowhere else:
+  - background `#121212`, surface `#1c1c1c`, raised surface `#262626` and line `#333333`
+    (Visitas's);
+  - text `#ececec`, muted text `#9a9a9a`;
+  - accent: the brandmark's own orange, `#FEA70B` (light) to `#FE7D04` (deep). It replaces
+    `#e8743b`, and text on it is black, because white on orange is hard to read (2.6:1);
+  - ink `#000000` for outlines and hard shadows (Jukestr's);
+  - good, warn and bad keep their dark-mode values.
+- **DES-03 Type** *(zapa: Jukestr's fonts)*.
+  - Amounts and screen titles use **Unbounded**, Jukestr's display font. Everything else uses
+    **Figtree**.
+  - Both fonts are SIL OFL and bundled in the app (`assets/fonts`). Nothing is loaded from
+    outside.
+  - The wordmark keeps its look *(zapa: "as is")*.
+- **DES-04 The till.** On the POS keypad screen, the amount and the keypad sit in one body,
+  like Jukestr's player. zapa liked the mockup of it *(zapa 2026-12-10: "i really like what
+  you did with the pos mock up")*.
+  - **The body:** the brandmark orange, a 2.5 px black outline and a hard black shadow 5 px
+    down and to the right. The corners are rounder at the top than at the bottom.
+  - **The amount** sits in a dark window set into the body: the € amount large, with the sats
+    line under it. The sats line always keeps its space, as now.
+  - **The keys** are domed, matte and lit from the top left. A pressed key sinks 2 px and its
+    shadow shrinks. C and ⌫ are a darker shade.
+  - **Charge** is the widest key, at the bottom of the body, with the brandmark on it, the way
+    Jukestr's Play is its logo. When it can't be pressed it is flat grey, not faded orange.
+    That fixes the brown block from the design pass.
+  - The item field and the status lines stay below the body.
+- **DES-05 Buttons everywhere else:**
+  - **Primary:** orange with black text, a black outline and a small hard shadow. It sinks
+    when pressed.
+  - **Plain:** an outline only.
+  - **Danger:** as now.
+  - **Disabled:** neutral grey.
+
+  Every button stays at least 48 px tall. With Reduce motion on, a press only changes the
+  colour.
+
+## Part B — The header and the business name
+
+- **DES-06 The header is the same on every screen** *(zapa)*:
+  - The Ballast wordmark sits top left, as it is now *(zapa)*.
+  - Every screen except the POS has a back arrow before it.
+  - The header has the app's background colour, not white.
+  - The blue "allast" reads poorly on dark (2.2:1). It takes a lighter shade of the same blue,
+    `hsl(219, 95%, 70%)` (7:1).
+- **DES-07 The business name sits in the centre of the header** *(zapa)*. It is the part of
+  the merchant's Lightning address before the @ *(zapa)*: `name` from `name@domain`, in bold.
+  - **Where it shows:** on every screen, including the POS invoice and Paid screens, so the
+    customer sees who they are paying. This changes JW-02a, which keeps the address off those
+    two screens.
+  - **The old line goes:** the muted "Lightning address: …" line at the bottom of the POS is
+    removed.
+  - **Where it sits:** in the centre of the header, just above the till, as in the mockup
+    *(zapa 2026-12-10)*.
+  - **Tapping the name copies the full address** (`name@domain`) *(zapa: "simply tapping the
+    business name … copies the address")*.
+    - Nothing opens: no sheet, no menu.
+    - For NUM-23 the name reads "Copied ✓", then goes back to the name.
+    - Its touch area is at least 48 px tall, even though the name looks smaller.
+  - **Where it comes from:** the copy saved on the device, as JW-02a uses now. Showing it never
+    calls Breez.
+  - **With no address saved,** the centre is empty. Settings still offers **Get a Lightning
+    address**.
+  - **A long name** is cut with "…" so it fits between the wordmark and the right edge.
+
+## Part C — Motion
+
+All motion uses React Native's own Animated, so no new native package is needed. It runs on
+the native thread and stays short.
+
+With Android's "Remove animations" (Reduce motion on the web) on, each animation becomes a
+quick fade and nothing moves.
+
+Motion never carries a state by itself: the words "Paid" and "Sent" are always on screen.
+
+- **DES-08 Opening** *(zapa)*:
+  1. Android's launch screen shows the brandmark centred on the dark background (DES-13).
+  2. Ballast picks up from the same spot. The B drops a little and settles, bobbing twice, like
+     a weight finding its level (ballast is what keeps a boat steady).
+  3. "allast" slides out from behind the B.
+  4. The wordmark moves up into its place in the header while the first screen fades in under
+     it.
+
+  - It takes at most NUM-20.
+  - It plays only when the app starts, not when it comes back from the background.
+  - A tap skips it.
+  - It never waits for the wallet. The wallet connects meanwhile, and the POS shows
+    "Connecting…" afterwards if it is still connecting.
+- **DES-09 Paid** *(zapa: "received animations")*. When a sale is paid (POS-06):
+  1. The QR card folds away.
+  2. The brandmark drops into its place like a coin into a till, with one small bounce, and a
+     ring pulses out from it once.
+  3. "Paid" and the € amount come up under it, large.
+
+  - The phone vibrates for LIM-08, now on Android too, not only the web.
+  - It takes at most NUM-21.
+- **DES-10 Sent** *(zapa: "payment sending")*. When a cash-out has gone through, the amount lifts
+  off and flies out of the top of the screen. "Sent" settles in its place, with
+  the amount and a check mark. It takes at most NUM-21.
+- **DES-11 Presses.** Keys and buttons sink when pressed (DES-04, DES-05). On Android, each POS
+  key also gives a short tick vibration of NUM-22.
+
+## Part D — Back and swipes *(zapa: "handle swipe actions as back button")*
+
+- **DES-12** Android's back gesture (swiping in from the edge), Android's back button and the
+  header's back arrow all do the same thing. They go back **one step**, not a whole screen.
+  - **Cash out:**
+    - from the confirm screen, back goes to the amount;
+    - from the "Your USD isn't enough" step, back also goes to the amount;
+    - from the amount, back leaves Cash out.
+  - **Log out:** each step goes back to the one before it.
+  - **Setup:** from Check, back goes to the words.
+  - **POS, after a sale:** on Paid, Expired or Cancelled, back starts a new sale.
+  - **POS, open invoice:** back cancels the charge straight away, the same as **Cancel**
+    (POS-07). Nothing asks first *(zapa: "no need to warn")*.
+  - **POS keypad:** back leaves Ballast, as Android's back does on an app's first screen.
+  - **While a payment is being sent,** back does nothing until it has gone through or failed,
+    so the result is always seen.
+- **Screens don't pile up:**
+  - **Wallet** opens the wallet over the POS.
+  - Back from the Wallet, or from any screen opened from it, ends at that same POS. A new POS
+    never opens on top.
+  - After setup, the setup screens are gone, so the POS has no back arrow. That fixes the stray
+    back arrow from the design pass.
+- **Android 14's predictive back** shows the screen behind as you swipe. It is turned on if
+  react-native-screens 4.30.1 handles it together with the steps above. Otherwise it stays off
+  (`predictiveBackGestureEnabled`). This is checked on zapa's phone.
+- **On the web,** the browser's back button does the same as the header's back arrow.
+
+## Part E — Icons from the brandmark *(zapa)*
+
+- **DES-13 Every icon is made from the brandmark:**
+  - the app icon;
+  - Android's adaptive icon: the B centred in the safe zone on `#121212`;
+  - Android's themed (monochrome) icon, made from the B's outline;
+  - the launch screen, the web favicon and the PWA icons.
+
+  Expo's default icons go.
+- **The source is zapa's 1254 px original** (2026-12-10), on white.
+  - Its white is cut out, the holes in the B included, to a 1024 px transparent master,
+    `assets/brandmark-1024.png`. It replaces the 320 px `assets/brandmark.png`.
+  - The in-app copies (the wordmark, Charge, the Paid coin) are made from it at the sizes
+    they need.
+  - One script in `scripts/` makes every icon from the master, so a better master later is a
+    single rerun. It uses ImageMagick on the box. Its outputs are committed, so a build
+    doesn't need it.
+- **The launch screen uses the app's background (`#121212`),** so the launch screen and the
+  opening animation join without a jump.
+
+## Part F — The rest of the 2026-12-10 design pass
+
+That design pass looked at the web build in dark mode at zapa's phone size. These are its
+findings that weren't fixed with the audit fixes.
+
+- **DES-14 Home is the POS** *(zapa: "home is the pos view")*. The app opens into it
+  (PIN-01), and every way back ends there.
+  - The screen behind **Wallet** (today's `home.tsx`) is the Wallet screen. It loses its
+    **Charge** button, because back, a swipe or the header arrow returns to the POS.
+  - Its buttons are Cash out, Ledger and Settings.
+  - **Send and Receive sats go** *(zapa: "would look better")*. Cash out already pays any
+    invoice, and the POS already receives. Their screens (`send.tsx`, `receive.tsx`) are
+    removed.
+- **DES-15 One name per thing:**
+  - the POS's **Wallet** button opens a screen titled "Wallet", not "Balance";
+  - **Ledger** opens "Ledger", not "Sales";
+  - "Charge" is only the POS's button. The Wallet screen has no "Charge (POS)" (DES-14).
+- **DES-16 The stack shows its euro value** on the Wallet screen and in Settings, for example "Stack: 11,489
+  sats ≈ €5.06" *(zapa)*. The month line ("This month €2.00 of €5.00 kept as bitcoin") shows
+  only when the monthly stack is above €0.
+- **DES-17** Cash out gets a **Paste** button beside the invoice or address field.
+- **DES-18 Ledger:**
+  - Export has **This month** and **Last month** buttons. Typed dates stay under **Other
+    dates**.
+  - Sale rows line up in columns: time, item, €, status.
+- **DES-19 Settings** is split into sections:
+  1. Money: Stable and the monthly stack;
+  2. Lightning address;
+  3. Backup;
+  4. Advanced: the Breez API key and recovery;
+  5. Danger zone, last, as now.
+- **DES-20** Times use the 24-hour clock (17:04), in Madeira time (NUM-13).
+- **DES-21** The PIN is typed on the POS's own keypad, digits only, not on the phone's
+  keyboard, both at setup and at the admin gate.
+
+## Numbers
+
+- **NUM-20** Opening animation: at most 1.2 s (DES-08). PROPOSED.
+- **NUM-21** Paid and Sent animations: at most 0.9 s each (DES-09, DES-10). PROPOSED.
+- **NUM-22** Tick vibration on a POS key, on Android: 10 ms (DES-11). PROPOSED.
+- **NUM-23** How long the business name reads "Copied ✓" after a tap: 1.5 s (DES-07). PROPOSED.
+- LIM-08 (200 ms when a sale is paid) now applies on Android too.
+
+## Not in this feat
+
+- Printing receipts: kept as a note for later (zapa 2026-12-10).
+- A sound when paid. POS-06 allows sound or vibration; this feat adds vibration only.
+- Light mode.
+- Other swipes, for example swiping between the POS and the wallet.
+- A sheet, a Share button or a QR for the Lightning address. Tapping the name only copies it
+  *(zapa 2026-12-10)*.
+
+## Building it
+
+- **No new native package.** Motion uses React Native's Animated. Vibration uses React
+  Native's Vibration (the dev build already has Android's VIBRATE permission). Copying uses
+  expo-clipboard, as Settings already does.
+- **The fonts need `expo-font`.** It is already installed as part of Expo, and gets pinned with
+  `npx expo install expo-font`.
+- **The icons and the launch screen need a new dev build** (prebuild, then Gradle). The rest
+  comes from Metro.
+
+## Verify
+
+- `npm test`:
+  - where back goes from each step, as a pure rule per screen;
+  - the business name from an address (the name part, cut when long);
+  - every text colour on its background is at least 4.5:1.
+- `npx tsc --noEmit`, `npx expo lint`, `npm run check:seed`, the web export, and e2e m1, m2 and
+  m5. Those three are updated for the header and for the PIN on the keypad.
+- Screenshots of every screen at 448×997, dark, before and after.
+- zapa, on the phone:
+  1. Start the app: the opening plays. Background it, then reopen it: the opening doesn't play
+     again.
+  2. Take a sale: the Paid animation plays and the phone buzzes.
+  3. Do a cash-out: the Sent animation plays.
+  4. Swipe back on every step of Cash out, Log out and setup, and on an open invoice (it
+     cancels).
+  5. Tap the business name: it reads "Copied ✓", and the full address pastes into another
+     app.
+  6. Check the new launcher icon, the themed icon and the launch screen.
+  7. Turn on "Remove animations": only fades are left.
+
+## Changes to earlier specs
+
+- **JW-02a:** the address shows as the business name in the header on every POS screen, the
+  invoice and Paid screens included. Tapping it copies the address. The muted line above
+  **Wallet** goes (DES-07).
+- **STK-11:** Send is gone, so nothing pays "from sats first" any more. Every payment out is a
+  cash-out, which pays from USD first (STK-09, STK-10). In STK-05, STK-16 and STK-17, "Send"
+  no longer applies.
+- **PIN-02, PIN-03:** Receive sats and Send are gone from the list of screens.
+- **POS-06:** the vibration on paid works on Android too (DES-09).
+- **POS-07:** back on an open invoice cancels it, like **Cancel** (DES-12).
+- **M1-EC5** (docs/08) stays as history: it was checked with the Send screen, which this feat
+  removes.
+
+## Questions for zapa
+
+All answered 2026-12-10:
+- the business name is the part before the @;
+- dark always;
+- Jukestr's fonts;
+- home is the POS;
+- Send and Receive sats leave the Wallet screen;
+- back on an open invoice cancels without asking;
+- the brandmark is zapa's 1254 px original, cut to transparent.
