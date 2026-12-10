@@ -1,24 +1,20 @@
 // M1 send: paste a BOLT11 invoice → prepare → confirm → send. Lightning addresses come in M4 (docs/05).
 // STK-11: paid from sats; if the sats don't cover it, from USD. Conversions are held from Continue to the result.
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Redirect } from "expo-router";
 import { useWallet } from "@/state/WalletContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { sendWhenLeavesFree } from "@/wallet/leaves";
 import { AdminGate } from "@/ui/AdminGate";
+import { useConversionHold } from "@/ui/useConversionHold";
 import { useNow } from "@/ui/useNow";
 import type { PreparedSend, SendTarget, WalletPayment } from "@/wallet/adapter";
 import { Big, Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
 
 function SendInner() {
   const guard = useReadyGuard();
-  const { wallet, refreshBalances, balances, holdConversions } = useWallet();
-  const release = useRef<(() => void) | null>(null);
-  useEffect(() => () => release.current?.(), []);
-  const unhold = () => {
-    release.current?.();
-    release.current = null;
-  };
+  const { wallet, refreshBalances, balances } = useWallet();
+  const { hold, unhold } = useConversionHold(); // STK-06/STK-17
   const [input, setInput] = useState("");
   const [target, setTarget] = useState<SendTarget | null>(null);
   const [amount, setAmount] = useState("");
@@ -77,7 +73,7 @@ function SendInner() {
           busy={busy}
           onPress={() =>
             run(async () => {
-              setResult(await sendWhenLeavesFree(wallet, prepared, setWaiting)); // STK-16/STK-17
+              setResult(await sendWhenLeavesFree(wallet, prepared, { onWaiting: setWaiting })); // STK-16/STK-17
               await refreshBalances();
               unhold();
             })
@@ -120,7 +116,7 @@ function SendInner() {
             run(async () => {
               const amount = target.amountSats ?? sats;
               const from = amount > (balances?.sats ?? 0) && balances?.stable && balances.stable.amount > 0n ? "stable" : "sats";
-              release.current ??= holdConversions();
+              await hold(); // waits for a conversion already running
               try {
                 setPrepared(await wallet.prepareSend(target, target.amountSats === undefined ? sats : undefined, from));
               } catch (e) {

@@ -32,8 +32,11 @@ interface WalletState {
   stack: StackState | null;
   /** STK-07: a conversion running, or the last failure and the next try. */
   stackStatus: StackStatus;
-  /** STK-06: hold conversions while a payment is prepared or sent; returns the release. */
-  holdConversions(): () => void;
+  /**
+   * STK-06: hold conversions while a payment is prepared or sent; resolves with the release once
+   * a conversion already running has finished (STK-17).
+   */
+  holdConversions(): Promise<() => void>;
   /** STK-02/STK-03: Stable on/off, monthly target. */
   updateStack(patch: { stableOn?: boolean; targetEurCents?: number }): Promise<void>;
   /** STK-13 / STK-14: the danger-zone conversions. */
@@ -99,12 +102,14 @@ export function WalletProvider({ children, onReset }: { children: ReactNode; onR
       try {
         const { key: apiKey } = await resolveApiKey(); // FR-03
         // STK-01: no Breez Stable Balance; the stack runner converts.
+        const connectedAtMs = Date.now(); // STK-05: Breez's sync time counts from here
         await wallet.connect({ mnemonic, apiKey, storageDir: BREEZ_STORAGE_DIR, stableTokenId: STABLE_TOKEN_ID, maxSlippageBps: STABLE_MAX_SLIPPAGE_BPS });
         runner.current?.stop();
-        const r = createStackRunner({ wallet, onState: setStack, onStatus: setStackStatus });
+        const r = createStackRunner({ wallet, connectedAtMs, onState: setStack, onStatus: setStackStatus });
         runner.current = r;
         await wallet.onEvent((e) => {
           listeners.current.forEach((l) => l(e));
+          if (e.kind === "synced") r.synced(); // STK-05: the runner starts after the first sync
           if (e.kind === "payment" || e.kind === "synced") {
             void refreshBalances();
             r.kick(); // STK-04/STK-06: sort new payments, convert what is above the stack
@@ -160,8 +165,12 @@ export function WalletProvider({ children, onReset }: { children: ReactNode; onR
     pendingMnemonic,
     stack,
     stackStatus,
-    holdConversions() {
-      return runner.current ? runner.current.hold() : () => {};
+    async holdConversions() {
+      const r = runner.current;
+      if (!r) return () => {};
+      const release = r.hold();
+      await r.idle(); // STK-17: a conversion already running finishes before the payment is prepared
+      return release;
     },
     async updateStack(patch) {
       if (!runner.current) throw new Error("Connect to change this.");

@@ -11,23 +11,28 @@ export type OptimizationStep = "started" | "roundCompleted" | "completed" | "can
 
 /** Whether Breez is reorganizing, and a wait for it to end. One per connected wallet. */
 export interface LeavesGate {
+  /** Reorganizing, for at most NUM-19: past that Breez may have ended it without saying so (STK-16/17). */
   busy(): boolean;
   /** Feeds a Breez event; true when a reorganizing that was running has just ended. */
   onStep(step: OptimizationStep): boolean;
-  /** Resolves when Breez is done, or after maxMs (STK-16: then pay anyway). */
+  /** Resolves when Breez is done, after maxMs, or when NUM-19 has passed (STK-16: then pay anyway). */
   wait(maxMs: number): Promise<void>;
   /** On disconnect: nothing runs any more, and every wait ends. */
   reset(): void;
 }
 
-export function createLeavesGate(): LeavesGate {
+export function createLeavesGate(limitMs = LEAVES_WAIT_MAX_SECS * 1000, now: () => number = Date.now): LeavesGate {
   let busy = false;
+  /** When the running reorganizing started. */
+  let since = 0;
   const waiters = new Set<() => void>();
   const release = () => [...waiters].forEach((done) => done());
+  const left = () => (busy ? since + limitMs - now() : 0);
   return {
-    busy: () => busy,
+    busy: () => left() > 0,
     onStep(step) {
       if (step === "started" || step === "roundCompleted") {
+        if (!busy) since = now();
         busy = true;
         return false;
       }
@@ -37,14 +42,14 @@ export function createLeavesGate(): LeavesGate {
       return was;
     },
     wait(maxMs) {
-      if (!busy) return Promise.resolve();
+      if (left() <= 0) return Promise.resolve();
       return new Promise<void>((resolve) => {
         const done = () => {
           clearTimeout(timer);
           waiters.delete(done);
           resolve();
         };
-        const timer = setTimeout(done, maxMs);
+        const timer = setTimeout(done, Math.min(maxMs, left()));
         waiters.add(done);
       });
     },
@@ -90,6 +95,17 @@ export async function payWhenLeavesFree<T>(
   }
 }
 
+export interface PayOptions {
+  /** Drives "Finishing the last payment…". */
+  onWaiting?: (waiting: boolean) => void;
+  /**
+   * STK-17: the retry pays from sats with a payment prepared again. A Lightning address gives a
+   * new invoice, so the cash-out record takes its payment hash and fee before it is sent.
+   */
+  onRetryPrepared?: (fresh: PreparedSend) => Promise<void>;
+  maxMs?: number;
+}
+
 /**
  * Sends a prepared payment with STK-16/STK-17. A payment from USD whose failed try already
  * turned USD into sats is paid from sats on the retry, so nothing is converted twice.
@@ -97,8 +113,7 @@ export async function payWhenLeavesFree<T>(
 export function sendWhenLeavesFree(
   wallet: Gate & Pick<WalletAdapter, "getBalances" | "send" | "prepareSend">,
   p: PreparedSend,
-  onWaiting?: (waiting: boolean) => void,
-  maxMs?: number,
+  opts: PayOptions = {},
 ): Promise<WalletPayment> {
   let usdBefore: bigint | null = null;
   const usdNow = async () => (await wallet.getBalances()).stable?.amount ?? 0n;
@@ -109,19 +124,22 @@ export function sendWhenLeavesFree(
         if (p.conversion) usdBefore = await usdNow();
         return wallet.send(p);
       }
-      if (usdBefore !== null && (await usdNow()) < usdBefore) return wallet.send(await wallet.prepareSend(p.target, p.amountSats, "sats"));
+      if (usdBefore !== null && (await usdNow()) < usdBefore) {
+        const fresh = await wallet.prepareSend(p.target, p.amountSats, "sats");
+        await opts.onRetryPrepared?.(fresh);
+        return wallet.send(fresh);
+      }
       return wallet.send(p);
     },
-    onWaiting,
-    maxMs,
+    opts.onWaiting,
+    opts.maxMs,
   );
 }
 
 /** The danger-zone and cash-out "all USD to sats" with STK-16/STK-17; a retry with no USD left is done. */
 export function convertAllToSatsWhenLeavesFree(
   wallet: Gate & Pick<WalletAdapter, "getBalances" | "convertAllToSats">,
-  onWaiting?: (waiting: boolean) => void,
-  maxMs?: number,
+  opts: Pick<PayOptions, "onWaiting" | "maxMs"> = {},
 ): Promise<void> {
   return payWhenLeavesFree(
     wallet,
@@ -129,7 +147,7 @@ export function convertAllToSatsWhenLeavesFree(
       if (retry && !(await wallet.getBalances()).stable?.amount) return;
       await wallet.convertAllToSats();
     },
-    onWaiting,
-    maxMs,
+    opts.onWaiting,
+    opts.maxMs,
   );
 }

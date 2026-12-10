@@ -39,6 +39,21 @@ test("STK-16 the gate: busy from started until it ends, waits end with it or at 
   assert.equal(g.busy(), false);
 });
 
+test("STK-16/STK-17 a reorganizing that never says it ended stops counting after NUM-19", async () => {
+  let t = 1_000;
+  const g = createLeavesGate(60_000, () => t);
+  g.onStep("started");
+  t += 30_000;
+  g.onStep("roundCompleted"); // a later round doesn't restart the limit
+  assert.equal(g.busy(), true);
+  t += 30_001;
+  assert.equal(g.busy(), false, "past NUM-19: pay or convert anyway");
+  const t0 = Date.now();
+  await g.wait(10_000); // no wait left
+  assert.ok(Date.now() - t0 < 50);
+  assert.equal(g.onStep("completed"), true, "a late end still frees the runner");
+});
+
 test("STK-17 only the leaves error is retried, once", async () => {
   assert.equal(isLeavesBusyError(leavesError()), true);
   assert.equal(isLeavesBusyError(new Error("insufficient funds")), false);
@@ -126,16 +141,20 @@ function fakeWallet(opts: { usdDropsOnFail: boolean }) {
 
 test("STK-17 a USD payment whose USD was already converted is retried from sats", async () => {
   const f = fakeWallet({ usdDropsOnFail: true });
-  await sendWhenLeavesFree(f.wallet, f.fromUsd);
+  const recorded: string[] = [];
+  await sendWhenLeavesFree(f.wallet, f.fromUsd, { onRetryPrepared: async (fresh) => void recorded.push(String(fresh.handle)) });
   assert.deepEqual(f.prepared, ["sats"], "prepared again from sats");
   assert.deepEqual(f.sent, ["fresh-sats"], "nothing converted twice");
+  assert.deepEqual(recorded, ["fresh-sats"], "the cash-out record takes the new payment before it is sent");
 });
 
 test("STK-17 a USD payment whose USD is untouched is retried as it was", async () => {
   const f = fakeWallet({ usdDropsOnFail: false });
-  await sendWhenLeavesFree(f.wallet, f.fromUsd);
+  const recorded: string[] = [];
+  await sendWhenLeavesFree(f.wallet, f.fromUsd, { onRetryPrepared: async (fresh) => void recorded.push(String(fresh.handle)) });
   assert.deepEqual(f.prepared, []);
   assert.deepEqual(f.sent, ["first-stable"]);
+  assert.deepEqual(recorded, [], "same payment, same record");
 });
 
 test("STK-17 convert all to sats: a retry with no USD left is done", async () => {

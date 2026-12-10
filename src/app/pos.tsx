@@ -109,7 +109,8 @@ export default function Pos() {
   return (
     <Screen>
       <Big>{`€${formatEur(cents)}`}</Big>
-      {fresh && cents > 0 ? <Body tone="muted">{`${eurCentsToSats(cents, rate.eurPerBtc).toLocaleString("en")} sats`}</Body> : null}
+      {/* Always takes its line, so the keypad doesn't move under the finger on the first digit. */}
+      <Body tone="muted">{fresh && cents > 0 ? `${eurCentsToSats(cents, rate.eurPerBtc).toLocaleString("en")} sats` : "\u00a0"}</Body>
       <Keypad digits={digits} onChange={setDigits} />
       <Field label="Item (optional)" value={label} onChangeText={(t) => setLabel(t.slice(0, LABEL_MAX_CHARS))} maxLength={LABEL_MAX_CHARS} />
       {!connected ? (

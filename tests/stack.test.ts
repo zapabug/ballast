@@ -7,6 +7,7 @@ import {
   clampStack,
   convertibleSats,
   initialStack,
+  mayClamp,
   maxQuoteSats,
   monthOf,
   retryDelaySecs,
@@ -15,6 +16,7 @@ import {
   scaleTokens,
   sortIncoming,
   stackUsed,
+  syncedThisSession,
   tokensForSats,
   usdCentsToSats,
   type SortablePayment,
@@ -109,6 +111,23 @@ test("STK-05 the stack drops to the sats balance when sats are spent", () => {
   const s = { ...initialStack({ stableOn: true, targetEurCents: 0, satsBalance: 5000, nowSecs: DEC10 }) };
   assert.equal(clampStack(s, 3000).stackSats, 3000);
   assert.equal(clampStack(s, 9000).stackSats, 5000);
+});
+
+test("STK-05 the stack waits for Breez's first sync since connect", () => {
+  const connectedAtMs = DEC10 * 1000 + 500;
+  // A restored wallet: no sync yet with this storage.
+  assert.equal(syncedThisSession({ syncEventSeen: false, lastSyncedAtSecs: undefined, connectedAtMs }), false);
+  // A relaunch: Breez keeps the last sync time from the earlier session.
+  assert.equal(syncedThisSession({ syncEventSeen: false, lastSyncedAtSecs: DEC10 - 3600, connectedAtMs }), false);
+  // The first sync ended (its event, or a sync time from this session, even within the same second).
+  assert.equal(syncedThisSession({ syncEventSeen: true, lastSyncedAtSecs: undefined, connectedAtMs }), true);
+  assert.equal(syncedThisSession({ syncEventSeen: false, lastSyncedAtSecs: DEC10, connectedAtMs }), true);
+});
+
+test("STK-05 no trim while a payment is made or a sent payment is pending", () => {
+  assert.equal(mayClamp({ holds: 0, pendingSend: false }), true);
+  assert.equal(mayClamp({ holds: 1, pendingSend: false }), false);
+  assert.equal(mayClamp({ holds: 0, pendingSend: true }), false);
 });
 
 test("STK-06 only sats above the stack convert, and only from the SDK's minimum", () => {

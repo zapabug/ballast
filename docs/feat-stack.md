@@ -62,6 +62,11 @@ drastic settings".
   - The first time this feat runs on a wallet, the stack is set to the sats it already holds.
     Only payments after that moment are sorted, so nothing already held is converted. A
     restored wallet starts the same way.
+  - Ballast sets up the stack, trims it to the sats balance and converts only after Breez has
+    synced once since the app opened *(zapa 2026-12-10, audit fixes)*. Until then Breez's
+    balance can be out of date: a restored wallet reports 0 sats until its first sync.
+  - The stack isn't trimmed while a payment is being made or a sent payment is still pending:
+    the sats balance drops for a while and comes back if the payment fails.
 - **STK-06** **Converting.** Ballast converts the sats above the stack to USD when:
   - Stable is on;
   - the wallet is connected;
@@ -152,7 +157,13 @@ it.
   once more by itself. A payment from USD whose USD was already turned into sats by the
   failed try is paid from sats the second time, so nothing is converted twice. If the
   second try fails, the failure shows as before. The stack runner doesn't start a
-  conversion while Breez is reorganizing; it starts when Breez is done.
+  conversion while Breez is reorganizing; it starts when Breez is done, or once NUM-19 has
+  passed, as in STK-16 *(zapa 2026-12-10, audit fixes)*.
+  - When the second try of a cash-out pays from sats with a new invoice (a Lightning address
+    gives a new one each time), the cash-out record takes the new invoice's payment hash and
+    fee.
+  - A cash-out or Send that starts while a conversion is running waits for it to finish
+    (STK-06) before it prepares the payment.
 
 ## Numbers
 
@@ -183,7 +194,9 @@ it.
   - choosing the cash-out source: USD, sats, or both;
   - the retry delays;
   - waiting for the reorganizing (done, or NUM-19 passed), and the one retry after
-    "Failed to select leaves", from sats when the USD was already converted.
+    "Failed to select leaves", from sats when the USD was already converted;
+  - the stack waiting for Breez's first sync; no trim while a payment is made or pending;
+    sorting waiting once the rate is older than NUM-04.
 - `npx tsc --noEmit`, `npx expo lint`, `npm run check:seed`, web export, e2e m1 (setup now
   asks for the monthly stack), m2, m5.
 - zapa, with real sats (at most NUM-12):

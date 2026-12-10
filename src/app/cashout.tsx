@@ -2,7 +2,7 @@
 // Paste → amount (EUR or sats, or All less the NUM-16 reserve) → confirm with fee and stable conversion → send → record + batch.
 // feat-stack: USD first (STK-09); when the USD isn't enough, all of it becomes sats first and the
 // rest comes from the stack, with a warning (STK-10). Conversions are held from Continue to the result.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Redirect } from "expo-router";
 import * as Crypto from "expo-crypto";
@@ -22,6 +22,7 @@ import { useNow } from "@/ui/useNow";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { convertAllToSatsWhenLeavesFree, sendWhenLeavesFree } from "@/wallet/leaves";
 import { AdminGate } from "@/ui/AdminGate";
+import { useConversionHold } from "@/ui/useConversionHold";
 import { Big, Body, Button, ErrorText, Field, Screen, Title, errorMessage, usePalette } from "@/ui/kit";
 
 type Payable = Exclude<SendTarget, { kind: "unsupported" }>;
@@ -31,7 +32,8 @@ const UNIT_KEY = "cashout-unit";
 
 function CashOutInner() {
   const guard = useReadyGuard();
-  const { wallet, balances, refreshBalances, stack, holdConversions } = useWallet();
+  const { wallet, balances, refreshBalances, stack } = useWallet();
+  const { hold, unhold } = useConversionHold(); // STK-06/STK-17
   const { startCashout, settleCashout, cashouts } = useLedger();
   const { rate } = useEurRate();
   const now = useNow();
@@ -50,14 +52,10 @@ function CashOutInner() {
   const [preConvertedUsd, setPreConvertedUsd] = useState(0);
   /** STK-16: waiting for Breez to finish reorganizing the wallet before paying. */
   const [waiting, setWaiting] = useState(false);
-  const release = useRef<(() => void) | null>(null);
   const [result, setResult] = useState<{ payment: WalletPayment | null; cashoutId: string } | null>(null);
   const [nameToSave, setNameToSave] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // STK-06: never leave conversions held when the screen goes away.
-  useEffect(() => () => release.current?.(), []);
 
   useEffect(() => {
     void readSavedTargets().then(setSaved);
@@ -82,14 +80,6 @@ function CashOutInner() {
     } finally {
       setBusy(false);
     }
-  };
-
-  const hold = () => {
-    release.current ??= holdConversions();
-  };
-  const unhold = () => {
-    release.current?.();
-    release.current = null;
   };
 
   const reset = () => {
@@ -149,22 +139,25 @@ function CashOutInner() {
         const p = prepared;
         const cashoutId = Crypto.randomUUID();
         const kind = pt.kind === "bolt11" ? "bolt11" : pt.via;
-        await startCashout(
-          sendingCashout({
-            cashoutId,
-            nowMs: Date.now(),
-            kind,
-            label: targetLabel(pt.kind === "bolt11" ? { kind: "bolt11", bolt11: pt.bolt11 } : { kind: "lnurl", display: pt.display }, savedName),
-            amountSats: p.amountSats,
-            amountEurCents: satsToEurCents(p.amountSats, rate.eurPerBtc),
-            eurPerBtc: rate.eurPerBtc,
-            feeSats: p.feeSats,
-            stableConvertedUsdCents: usdIn + preConvertedUsd,
-            paymentHash: p.paymentHash,
-          }),
-        );
+        const record = sendingCashout({
+          cashoutId,
+          nowMs: Date.now(),
+          kind,
+          label: targetLabel(pt.kind === "bolt11" ? { kind: "bolt11", bolt11: pt.bolt11 } : { kind: "lnurl", display: pt.display }, savedName),
+          amountSats: p.amountSats,
+          amountEurCents: satsToEurCents(p.amountSats, rate.eurPerBtc),
+          eurPerBtc: rate.eurPerBtc,
+          feeSats: p.feeSats,
+          stableConvertedUsdCents: usdIn + preConvertedUsd,
+          paymentHash: p.paymentHash,
+        });
+        await startCashout(record);
         try {
-          const payment = await sendWhenLeavesFree(wallet, p, setWaiting); // STK-16/STK-17
+          // STK-16/STK-17. A retry to a Lightning address pays a new invoice: the record follows it.
+          const payment = await sendWhenLeavesFree(wallet, p, {
+            onWaiting: setWaiting,
+            onRetryPrepared: (fresh) => startCashout({ ...record, amount_sats: fresh.amountSats, fee_sats: fresh.feeSats, payment_hash: fresh.paymentHash }),
+          });
           await settleCashout(cashoutId, { status: payment.status, feeSats: payment.feesSats });
           setResult({ payment, cashoutId });
         } catch (e) {
@@ -205,7 +198,7 @@ function CashOutInner() {
     const go = () =>
       run(async () => {
         // Conversions are held, so the runner won't turn these back yet. STK-16/STK-17.
-        await convertAllToSatsWhenLeavesFree(wallet, setWaiting);
+        await convertAllToSatsWhenLeavesFree(wallet, { onWaiting: setWaiting });
         setPreConvertedUsd(both.usdCents);
         await refreshBalances();
         setPrepared(await wallet.prepareSend(target, both.amountSats, "sats"));
@@ -292,7 +285,7 @@ function CashOutInner() {
             run(async () => {
               const amount = fixed === undefined ? sats : undefined;
               const plan = cashoutSource({ amountSats: sats, satsBalance: balances?.sats ?? 0, stackSats: stack?.stackSats ?? 0, stableUsdCents, usdPerBtc: rate?.usdPerBtc });
-              hold();
+              await hold(); // waits for a conversion already running
               try {
                 if (plan.kind === "both") {
                   setBoth({ usdCents: plan.usdCents, stackSats: plan.stackSats, amountSats: amount });

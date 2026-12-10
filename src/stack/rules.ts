@@ -103,6 +103,20 @@ export function rollMonth(state: StackState, nowSecs: number): StackState {
   return m > state.month ? { ...state, month: m, monthEurCents: 0 } : state;
 }
 
+/**
+ * STK-05: Breez has synced since this connect, so its balance is current: its sync event came,
+ * or its last sync time (kept with Breez's storage, so it can be from an earlier session) is
+ * from this session. A restored wallet reports 0 sats until then.
+ */
+export function syncedThisSession(o: { syncEventSeen: boolean; lastSyncedAtSecs: number | undefined; connectedAtMs: number }): boolean {
+  return o.syncEventSeen || (o.lastSyncedAtSecs !== undefined && o.lastSyncedAtSecs >= Math.floor(o.connectedAtMs / 1000));
+}
+
+/** STK-05: no trim while a payment is being made (holds) or a sent payment is pending. */
+export function mayClamp(o: { holds: number; pendingSend: boolean }): boolean {
+  return o.holds === 0 && !o.pendingSend;
+}
+
 /** STK-05: the stack never exceeds the sats balance (sats were spent). */
 export function clampStack(state: StackState, satsBalance: number): StackState {
   return state.stackSats > satsBalance ? { ...state, stackSats: Math.max(0, satsBalance) } : state;
