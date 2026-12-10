@@ -11,7 +11,7 @@ export const RATE_REFRESH_SECS = 60;
 export const RATE_MAX_AGE_SECS = 600;
 /** NUM-06 Smallest charge, EUR cents. */
 export const MIN_CHARGE_EUR_CENTS = 10;
-/** NUM-08 Stable Balance default for a new wallet. */
+/** NUM-08 Stable default for a new wallet (Ballast's own switch since feat-stack, STK-02). */
 export const STABLE_DEFAULT_ON = true;
 /** NUM-10 Stable slippage, basis points (SDK default). */
 export const STABLE_MAX_SLIPPAGE_BPS = 10;
@@ -23,6 +23,12 @@ export const LEDGER_TIME_ZONE = "Atlantic/Madeira";
 export const BACKUP_WORD_COUNT = 12;
 /** NUM-16 Cash-out "All" keeps this share of the balance back for the network fee and the stable conversion, percent. */
 export const CASHOUT_ALL_RESERVE_PERCENT = 5;
+/** NUM-17 Monthly stack prefilled at setup, EUR cents (0 = everything comes in as stable). */
+export const STACK_DEFAULT_EUR_CENTS = 0;
+/** NUM-18 First retry after a failed conversion, seconds; doubles after each failure. */
+export const CONVERSION_RETRY_FIRST_SECS = 30;
+/** NUM-18 Longest wait between conversion retries, seconds. */
+export const CONVERSION_RETRY_MAX_SECS = 3600;
 
 /** KEY-03 Word positions asked in the backup check. */
 export const BACKUP_CHECK_WORDS = 3;
@@ -40,10 +46,10 @@ export const RECONCILE_PAYMENT_LIMIT = 200;
 
 /** STB-06 The stable token: USDB on mainnet, id copied from Breez's Stable Balance docs on 2026-11-13. */
 export const STABLE_TOKEN_ID = "btkn1xgrvjwey5ngcagvap2dzzvsy4uk8ua9x69k82dwvt5e7ef9drm9qztux87";
-/** The SDK's own key for the token (Breez docs use "USDB"). */
-export const STABLE_SDK_LABEL = "USDB";
 /** STB-06 What the merchant sees. */
 export const STABLE_DISPLAY_LABEL = "USD";
 
 /** LED-09: page size when reading the wallet's payment history to rebuild sales. */
 export const RESTORE_PAGE_SIZE = 100;
+/** STK-04: page size when reading the wallet's payment history to sort new payments into the stack. */
+export const STACK_SORT_PAGE_SIZE = 50;

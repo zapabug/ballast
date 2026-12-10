@@ -10,6 +10,7 @@ export function toWalletPayment(p: Payment): WalletPayment {
     amountSats: Number(p.amount),
     feesSats: Number(p.fees),
     timestamp: p.timestamp,
+    method: p.method === "lightning" || p.method === "spark" || p.method === "token" ? p.method : "other",
   };
   if (p.conversionDetails) out.conversion = p.conversionDetails.status;
   const d = p.details;

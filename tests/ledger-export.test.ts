@@ -57,7 +57,7 @@ test("LED-07: totals check shows the drift", () => {
 
 test("LED-09: restore rebuilds a paid sale from an invoice description", () => {
   const s = restoredSale(
-    { id: "p1", direction: "receive", status: "completed", amountSats: 799, feesSats: 0, timestamp: T0 / 1000, paymentHash: "h", description: "Coffee · €0.50" },
+    { id: "p1", direction: "receive", status: "completed", amountSats: 799, feesSats: 0, method: "lightning", timestamp: T0 / 1000, paymentHash: "h", description: "Coffee · €0.50" },
     "r1",
   );
   assert.ok(s);
@@ -66,6 +66,6 @@ test("LED-09: restore rebuilds a paid sale from an invoice description", () => {
   assert.equal(s.rate_source, "restored");
   assert.equal(s.rate_eur_per_btc, ((0.5 / 799) * 1e8).toFixed(2));
   assert.equal(s.status, "paid");
-  assert.equal(restoredSale({ id: "p2", direction: "receive", status: "completed", amountSats: 5, feesSats: 0, timestamp: 1, paymentHash: "h2", description: "a zap" }, "r2"), null);
-  assert.equal(restoredSale({ id: "p3", direction: "send", status: "completed", amountSats: 5, feesSats: 0, timestamp: 1, paymentHash: "h3", description: "€1.00" }, "r3"), null);
+  assert.equal(restoredSale({ id: "p2", direction: "receive", status: "completed", amountSats: 5, feesSats: 0, method: "lightning", timestamp: 1, paymentHash: "h2", description: "a zap" }, "r2"), null);
+  assert.equal(restoredSale({ id: "p3", direction: "send", status: "completed", amountSats: 5, feesSats: 0, method: "lightning", timestamp: 1, paymentHash: "h3", description: "€1.00" }, "r3"), null);
 });

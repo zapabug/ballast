@@ -1,6 +1,7 @@
-// Settings (PIN-03: behind the PIN): Stable Balance on/off (STB-03), threshold, the USDB note
-// (STB-07), the Lightning address for Just Works (JW-01..04), backup words (KEY-04 / PIN-07),
-// the Breez API key (feat-first-run FR-07) and the on-chain recovery note (KEY-07).
+// Settings (PIN-03: behind the PIN): Stable on/off and the monthly stack (feat-stack STK-02,
+// STK-03), the USDB note (STB-07), the Lightning address for Just Works (JW-01..04), backup words
+// (KEY-04 / PIN-07), the Breez API key (feat-first-run FR-07), the on-chain recovery note (KEY-07)
+// and the danger zone (STK-12..STK-15).
 import { useCallback, useEffect, useState } from "react";
 import { Linking } from "react-native";
 import { Redirect, router, useFocusEffect } from "expo-router";
@@ -8,24 +9,28 @@ import * as Clipboard from "expo-clipboard";
 import { useWallet } from "@/state/WalletContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { AdminGate } from "@/ui/AdminGate";
-import { readStableThreshold, type StableThreshold } from "@/settings/stable";
 import { BREEZ_KEY_FORM, resolveApiKey, saveApiKey, type ApiKeySource } from "@/settings/breezKey";
 import { cleanApiKey } from "@/settings/apiKey";
 import { readAddressAsked, writeAddressAsked, writeSavedAddress } from "@/settings/lightningAddress";
 import type { LightningAddress } from "@/wallet/adapter";
-import { formatEur } from "@/pos/convert";
-import { STABLE_DISPLAY_LABEL, STABLE_SDK_LABEL } from "@/config/numbers";
+import { formatEur, satsToEurCents } from "@/pos/convert";
+import { tokenToUsdCents, usdCentsToEurCents } from "@/stable/math";
+import { useEurRate } from "@/rates/useEurRate";
+import { STABLE_DISPLAY_LABEL } from "@/config/numbers";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
 
 const EXIT_DOCS = "https://sdk-doc-spark.breez.technology/guide/recover_funds.html";
 
 function SettingsInner() {
   const guard = useReadyGuard();
-  const { wallet, connected, revealWords, applySettings } = useWallet();
-  const [active, setActive] = useState<boolean | null>(null);
-  const [threshold, setThreshold] = useState<StableThreshold | null>(null);
-  const [confirmOff, setConfirmOff] = useState(false);
+  const { wallet, connected, revealWords, applySettings, balances, stack, updateStack, convertAllToSats, convertAllToStable } = useWallet();
+  const { rate } = useEurRate();
   const [words, setWords] = useState<string | null>(null);
+  /** STK-12: the danger-zone action waiting for its red confirm. */
+  const [danger, setDanger] = useState<"toSats" | "toStable" | null>(null);
+  const [dangerBusy, setDangerBusy] = useState(false);
+  const [dangerError, setDangerError] = useState<string | null>(null);
+  const [dangerDone, setDangerDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [keySource, setKeySource] = useState<ApiKeySource | null>(null);
@@ -42,7 +47,6 @@ function SettingsInner() {
 
   useFocusEffect(
     useCallback(() => {
-      void readStableThreshold().then(setThreshold);
       void resolveApiKey().then((r) => setKeySource(r.source));
       void readAddressAsked().then(setAddrAsked);
     }, []),
@@ -64,30 +68,54 @@ function SettingsInner() {
     };
   }, [connected, addrAsked, wallet]);
 
-  useEffect(() => {
-    if (!connected) return;
-    let live = true;
-    wallet.stableActive().then((a) => live && setActive(a)).catch((e) => live && setError(errorMessage(e)));
-    return () => {
-      live = false;
-    };
-  }, [connected, wallet]);
-
   if (guard) return <Redirect href={guard} />;
 
+  // STK-02: on/off never converts what is already held.
   const setStable = async (on: boolean) => {
     setBusy(true);
     setError(null);
     try {
-      await wallet.setStableActive(on, STABLE_SDK_LABEL);
-      setActive(on);
-      setConfirmOff(false);
+      await updateStack({ stableOn: on });
     } catch (e) {
       setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
   };
+
+  // STK-13 / STK-14: run the confirmed danger-zone conversion; the SDK's minimum is checked first.
+  const runDanger = async () => {
+    setDangerBusy(true);
+    setDangerError(null);
+    try {
+      const mins = await wallet.conversionMins();
+      if (danger === "toSats") {
+        const held = balances?.stable?.amount ?? 0n;
+        if (mins.toSatsTokens !== undefined && held < mins.toSatsTokens) {
+          throw new Error(`Too small to convert: the minimum is ${STABLE_DISPLAY_LABEL} ${formatEur(tokenToUsdCents(mins.toSatsTokens, balances?.stable?.decimals ?? 0))}.`);
+        }
+        await convertAllToSats();
+        setDangerDone(`Your ${STABLE_DISPLAY_LABEL} is now sats. Stable is off.`);
+      } else if (danger === "toStable") {
+        const sats = balances?.sats ?? 0;
+        if (mins.toStableSats !== undefined && sats < mins.toStableSats) {
+          throw new Error(`Too small to convert: the minimum is ${mins.toStableSats.toLocaleString("en")} sats.`);
+        }
+        await convertAllToStable();
+        setDangerDone(`Your sats are being converted to ${STABLE_DISPLAY_LABEL}. Stable is on.`);
+      }
+      setDanger(null);
+    } catch (e) {
+      setDangerError(errorMessage(e));
+    } finally {
+      setDangerBusy(false);
+    }
+  };
+
+  const usdCents = balances?.stable ? tokenToUsdCents(balances.stable.amount, balances.stable.decimals) : 0;
+  const usdEur = rate?.usdPerBtc ? ` (≈ €${formatEur(usdCentsToEurCents(usdCents, rate.eurPerBtc, rate.usdPerBtc))})` : "";
+  const sats = balances?.sats ?? 0;
+  const satsEur = rate ? ` ≈ €${formatEur(satsToEurCents(sats, rate.eurPerBtc))}` : "";
 
   // FR-07: save, then reconnect so the new key is used right away. The field clears; the key isn't shown again.
   const saveKey = async () => {
@@ -125,34 +153,29 @@ function SettingsInner() {
 
   return (
     <Screen>
-      <Title>Stable balance</Title>
+      <Title>Stable</Title>
       {!connected ? (
         <Body tone="muted">Connect to change this.</Body>
-      ) : active === null ? (
+      ) : !stack ? (
         <Body tone="muted">Loading…</Body>
-      ) : active ? (
+      ) : stack.stableOn ? (
         <>
-          <Body>{`On: bitcoin you receive turns into a ${STABLE_DISPLAY_LABEL} balance.`}</Body>
-          {confirmOff ? (
-            <>
-              <Body tone="warn">Your dollar balance will be converted back to bitcoin.</Body>
-              <Button label="Turn off" onPress={() => setStable(false)} busy={busy} />
-              <Button kind="plain" label="Keep it on" onPress={() => setConfirmOff(false)} />
-            </>
-          ) : (
-            <Button kind="plain" label="Turn off" onPress={() => setConfirmOff(true)} />
-          )}
+          <Body>{`On: once this month's stack is full, payments come in as ${STABLE_DISPLAY_LABEL}.`}</Body>
+          <Button kind="plain" label="Turn off" onPress={() => setStable(false)} busy={busy} />
         </>
       ) : (
         <>
-          <Body>Off: the wallet holds bitcoin.</Body>
+          <Body>{`Off: every payment stays sats. Your ${STABLE_DISPLAY_LABEL} stays ${STABLE_DISPLAY_LABEL}.`}</Body>
           <Button label="Turn on" onPress={() => setStable(true)} busy={busy} />
         </>
       )}
-      <Body tone="muted">
-        {threshold ? `Threshold: €${formatEur(threshold.eurCents)} (${threshold.sats.toLocaleString("en")} sats)` : "Threshold: the minimum"}
-      </Body>
-      <Button kind="plain" label="Change threshold" onPress={() => router.push("/setup/stable?from=settings")} disabled={!connected} />
+      {stack ? (
+        <>
+          <Body tone="muted">{`Monthly stack: €${formatEur(stack.targetEurCents)} kept as bitcoin each month. This month so far: €${formatEur(stack.monthEurCents)}.`}</Body>
+          <Body tone="muted">{`Stack now: ${Math.min(stack.stackSats, sats).toLocaleString("en")} sats.`}</Body>
+        </>
+      ) : null}
+      <Button kind="plain" label="Change monthly stack" onPress={() => router.push("/setup/stack?from=settings")} disabled={!connected} />
       <Body tone="muted">Held as USDB, a dollar token issued by Brale. Swaps run through Flashnet.</Body>
       <ErrorText error={error} />
 
@@ -239,6 +262,47 @@ function SettingsInner() {
       <Title>Recovery</Title>
       <Body tone="muted">Your 12 words can also recover your funds on-chain, without the Spark operators, through the Breez SDK’s unilateral exit.</Body>
       <Button kind="plain" label="How unilateral exit works" onPress={() => void Linking.openURL(EXIT_DOCS)} />
+
+      <Title tone="bad">Danger zone</Title>
+      {danger === "toSats" ? (
+        <>
+          <Body tone="bad">{`All your ${STABLE_DISPLAY_LABEL} (${STABLE_DISPLAY_LABEL} ${formatEur(usdCents)}${usdEur}) becomes sats. New payments stay sats until you turn Stable on again.`}</Body>
+          <Button kind="danger" label={`Convert all ${STABLE_DISPLAY_LABEL} to sats`} onPress={runDanger} busy={dangerBusy} />
+          <Button kind="plain" label="Cancel" onPress={() => setDanger(null)} disabled={dangerBusy} />
+        </>
+      ) : danger === "toStable" ? (
+        <>
+          <Body tone="bad">{`All your sats (${sats.toLocaleString("en")}${satsEur}), your stack included, become ${STABLE_DISPLAY_LABEL}.`}</Body>
+          <Button kind="danger" label={`Convert all sats to ${STABLE_DISPLAY_LABEL}`} onPress={runDanger} busy={dangerBusy} />
+          <Button kind="plain" label="Cancel" onPress={() => setDanger(null)} disabled={dangerBusy} />
+        </>
+      ) : (
+        <>
+          <Button
+            kind="dangerPlain"
+            label={`Convert all ${STABLE_DISPLAY_LABEL} to sats`}
+            onPress={() => {
+              setDangerDone(null);
+              setDangerError(null);
+              setDanger("toSats");
+            }}
+            disabled={!connected || usdCents <= 0}
+          />
+          <Button
+            kind="dangerPlain"
+            label={`Convert all sats to ${STABLE_DISPLAY_LABEL}`}
+            onPress={() => {
+              setDangerDone(null);
+              setDangerError(null);
+              setDanger("toStable");
+            }}
+            disabled={!connected || sats <= 0}
+          />
+          <Button kind="dangerPlain" label="Log out" onPress={() => router.push("/logout")} />
+        </>
+      )}
+      {dangerDone ? <Body tone="good">{dangerDone}</Body> : null}
+      <ErrorText error={dangerError} />
     </Screen>
   );
 }

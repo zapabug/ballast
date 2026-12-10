@@ -24,7 +24,7 @@ export default function Restore() {
     setError(null);
     try {
       await restore(words, pin);
-      router.replace("/setup/stable");
+      router.replace("/setup/stack");
     } catch (e) {
       setError(errorMessage(e));
       setBusy(false);

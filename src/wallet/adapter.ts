@@ -1,22 +1,18 @@
 // ARC-03: every wallet call goes through this interface. Screens never import a Breez package.
 // It grows per milestone: M1 = connect, balances, receive, send; later milestones add stable and LNURL.
 
-export interface StableConfig {
-  tokenIdentifier: string;
-  /** The SDK's key for the token. */
-  sdkLabel: string;
-  /** STB-01: active for a new wallet; the merchant's later choice (setStableActive) overrides it. */
-  activeByDefault: boolean;
-  thresholdSats?: number;
-  maxSlippageBps: number;
-}
-
 export interface ConnectOptions {
   mnemonic: string;
   apiKey: string;
   /** Storage name for the SDK's own data (ARC-08). */
   storageDir: string;
-  stable?: StableConfig;
+  /**
+   * STB-06: the stable token. STK-01: the SDK is started with no Stable Balance config, so it
+   * never converts by itself; Ballast converts (convertToStable / convertAllToSats).
+   */
+  stableTokenId: string;
+  /** NUM-10: slippage for every conversion Ballast asks for. */
+  maxSlippageBps: number;
 }
 
 export interface TokenHolding {
@@ -53,6 +49,8 @@ export interface WalletPayment {
   feesSats: number;
   /** Unix seconds. */
   timestamp: number;
+  /** STK-04: only Lightning receives are sorted into the stack. */
+  method: "lightning" | "spark" | "token" | "other";
   paymentHash?: string;
   description?: string;
   /** Set when this payment involved a stable conversion. */
@@ -100,10 +98,18 @@ export interface LightningAddress {
   username: string;
 }
 
-export type WalletEvent =
-  | { kind: "payment"; payment: WalletPayment }
-  | { kind: "synced" }
-  | { kind: "stableConversionFailed"; conversion: "perReceive" | "autoConvert" | "deactivation"; error: string; retryInSecs?: number };
+export type WalletEvent = { kind: "payment"; payment: WalletPayment } | { kind: "synced" };
+
+/** STK-09/STK-11: which balance a payment is paid from. "stable" asks the SDK to convert the USD it needs. */
+export type PaySource = "sats" | "stable";
+
+/** STK-06: the SDK's conversion minimums. */
+export interface ConversionMins {
+  /** Smallest sats amount that can be converted to the stable token. */
+  toStableSats?: number;
+  /** Smallest stable token amount (base units) that can be converted to sats. */
+  toSatsTokens?: bigint;
+}
 
 export interface WalletAdapter {
   connect(options: ConnectOptions): Promise<void>;
@@ -112,19 +118,27 @@ export interface WalletAdapter {
   getBalances(): Promise<Balances>;
   createInvoice(req: { amountSats: number; description: string; expirySecs: number }): Promise<CreatedInvoice>;
   parseTarget(input: string): Promise<SendTarget>;
-  /** CSH-04: the SDK's prepare step. Fees are always on top of the amount (CA-04: "All" keeps NUM-16 back to pay them). */
-  prepareSend(target: SendTarget, amountSats?: number): Promise<PreparedSend>;
+  /**
+   * CSH-04: the SDK's prepare step. Fees are always on top of the amount (CA-04: "All" keeps NUM-16 back to pay them).
+   * `from` "stable" (STK-09) pays from the USD balance: the SDK converts what the payment needs.
+   */
+  prepareSend(target: SendTarget, amountSats?: number, from?: PaySource): Promise<PreparedSend>;
   send(prepared: PreparedSend): Promise<WalletPayment>;
   /** Newest first. */
   listPayments(limit: number, offset?: number): Promise<WalletPayment[]>;
   /** NUM-01: price of 1 BTC in `currency` (e.g. "EUR") from the wallet's rate source. */
   fiatRate(currency: string): Promise<number>;
-  /** STB-02: the conversion protocol's minimum, in sats, for converting to the token. */
-  stableMinSats(tokenIdentifier: string): Promise<number | undefined>;
-  /** STB-03: whether Stable Balance is active now (SDK user setting). */
-  stableActive(): Promise<boolean>;
-  /** STB-03: turn it on or off; off converts the token balance back to sats (SDK). */
-  setStableActive(active: boolean, sdkLabel: string): Promise<void>;
+  /** STK-06: the SDK's minimums for converting either way. */
+  conversionMins(): Promise<ConversionMins>;
+  /** The stable token's decimals (from its metadata, cached). */
+  stableDecimals(): Promise<number>;
+  /**
+   * STK-06: converts sats to the stable token inside the wallet (a self-transfer). Reads the
+   * SDK's quote first and never spends more than `maxSats` less the slippage.
+   */
+  convertToStable(maxSats: number, usdPerBtc: number): Promise<{ satsIn: number; tokensOut: bigint }>;
+  /** STK-10/STK-13: converts the whole stable balance to sats inside the wallet. */
+  convertAllToSats(): Promise<{ tokensIn: bigint; satsOut: number }>;
   /** JW-01: the Lightning address registered for this wallet, if any. Asks Breez's LNURL server (JW-03: only after the merchant opted in). */
   lightningAddress(): Promise<LightningAddress | undefined>;
   /** JW-03: the domain an address gets (the SDK's LNURL domain), known once connected. */

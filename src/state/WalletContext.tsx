@@ -5,8 +5,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createWallet } from "@/wallet/breez";
 import type { Balances, WalletAdapter, WalletEvent } from "@/wallet/adapter";
-import { readStableThreshold } from "@/settings/stable";
-import { STABLE_DEFAULT_ON, STABLE_MAX_SLIPPAGE_BPS, STABLE_SDK_LABEL, STABLE_TOKEN_ID } from "@/config/numbers";
+import { STABLE_MAX_SLIPPAGE_BPS, STABLE_TOKEN_ID } from "@/config/numbers";
+import { createStackRunner, type StackRunner, type StackStatus } from "@/stack/runner";
+import type { StackState } from "@/stack/rules";
+import { wipeDevice } from "@/keys/wipe";
+import { checkBackupAnswers } from "@/keys/backupCheck";
 import { confirmDeviceUnlock, NeedsPinError, openSeed, readStage, requestPersistentStorage, setStage, storeSeed, verifyPin } from "@/keys/vault";
 import { isValidMnemonic, newMnemonic, normalizeMnemonic } from "@/keys/mnemonic";
 import { BREEZ_STORAGE_DIR } from "@/config/env";
@@ -24,8 +27,21 @@ interface WalletState {
   storagePersisted: boolean | null;
   /** Only set between create and a passed backup check. */
   pendingMnemonic: string | null;
-  /** STB-05: the last conversion failure the SDK reported, until a later sync clears it. */
-  conversionFailure: { error: string; retryAtMs?: number } | null;
+  /** feat-stack: the stack on this device, once the runner has read it. */
+  stack: StackState | null;
+  /** STK-07: a conversion running, or the last failure and the next try. */
+  stackStatus: StackStatus;
+  /** STK-06: hold conversions while a payment is prepared or sent; returns the release. */
+  holdConversions(): () => void;
+  /** STK-02/STK-03: Stable on/off, monthly target. */
+  updateStack(patch: { stableOn?: boolean; targetEurCents?: number }): Promise<void>;
+  /** STK-13 / STK-14: the danger-zone conversions. */
+  convertAllToSats(): Promise<void>;
+  convertAllToStable(): Promise<void>;
+  /** STK-15: the KEY-03 check against the stored words; the words never reach the screen. */
+  checkBackup(answers: Record<number, string>): Promise<boolean>;
+  /** STK-15: delete everything on this device and go back to the first screen. */
+  logout(): Promise<void>;
   /** Reconnects with the current settings (a new Stable Balance threshold or Breez API key). */
   applySettings(): Promise<void>;
   create(pin: string): Promise<void>;
@@ -45,7 +61,10 @@ interface WalletState {
 
 const Ctx = createContext<WalletState | null>(null);
 
-export function WalletProvider({ children }: { children: ReactNode }) {
+const NO_STATUS: StackStatus = { converting: false, failure: null };
+
+/** `onReset` remounts the app after Log out (Android; the web build reloads the page). */
+export function WalletProvider({ children, onReset }: { children: ReactNode; onReset?: () => void }) {
   const wallet = useMemo(() => createWallet(), []);
   const [stage, setStageState] = useState<Stage>("loading");
   const [connected, setConnected] = useState(false);
@@ -54,9 +73,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [storagePersisted, setStoragePersisted] = useState<boolean | null>(null);
   const [pendingMnemonic, setPendingMnemonic] = useState<string | null>(null);
   const [adminUnlocked, setAdminUnlocked] = useState(false); // PIN-03: this session only
-  const [conversionFailure, setConversionFailure] = useState<{ error: string; retryAtMs?: number } | null>(null);
+  const [stack, setStack] = useState<StackState | null>(null);
+  const [stackStatus, setStackStatus] = useState<StackStatus>(NO_STATUS);
   const listeners = useRef(new Set<(e: WalletEvent) => void>());
   const seedForConnect = useRef<string | null>(null);
+  const runner = useRef<StackRunner | null>(null);
 
   useEffect(() => {
     requestPersistentStorage().then(setStoragePersisted);
@@ -73,30 +94,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // Kept for this unlocked session only, so settings changes can reconnect (the SDK holds it too).
       seedForConnect.current = mnemonic;
       try {
-        const threshold = await readStableThreshold();
         const { key: apiKey } = await resolveApiKey(); // FR-03
-        await wallet.connect({
-          mnemonic,
-          apiKey,
-          storageDir: BREEZ_STORAGE_DIR,
-          stable: {
-            tokenIdentifier: STABLE_TOKEN_ID,
-            sdkLabel: STABLE_SDK_LABEL,
-            activeByDefault: STABLE_DEFAULT_ON,
-            maxSlippageBps: STABLE_MAX_SLIPPAGE_BPS,
-            ...(threshold ? { thresholdSats: threshold.sats } : {}),
-          },
-        });
+        // STK-01: no Breez Stable Balance; the stack runner converts.
+        await wallet.connect({ mnemonic, apiKey, storageDir: BREEZ_STORAGE_DIR, stableTokenId: STABLE_TOKEN_ID, maxSlippageBps: STABLE_MAX_SLIPPAGE_BPS });
+        runner.current?.stop();
+        const r = createStackRunner({ wallet, onState: setStack, onStatus: setStackStatus });
+        runner.current = r;
         await wallet.onEvent((e) => {
           listeners.current.forEach((l) => l(e));
-          if (e.kind === "stableConversionFailed") {
-            setConversionFailure({ error: e.error, ...(e.retryInSecs !== undefined ? { retryAtMs: Date.now() + e.retryInSecs * 1000 } : {}) });
+          if (e.kind === "payment" || e.kind === "synced") {
+            void refreshBalances();
+            r.kick(); // STK-04/STK-06: sort new payments, convert what is above the stack
           }
-          if (e.kind === "payment" && e.payment.conversion === "completed") setConversionFailure(null);
-          if (e.kind === "payment" || e.kind === "synced") void refreshBalances();
         });
         setConnected(true);
         setBalances(await wallet.getBalances());
+        r.kick();
       } catch (e) {
         setConnectError(e instanceof Error ? e.message : String(e));
       }
@@ -141,10 +154,49 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     balances,
     storagePersisted,
     pendingMnemonic,
-    conversionFailure,
+    stack,
+    stackStatus,
+    holdConversions() {
+      return runner.current ? runner.current.hold() : () => {};
+    },
+    async updateStack(patch) {
+      if (!runner.current) throw new Error("Connect to change this.");
+      await runner.current.update(patch);
+      runner.current.kick();
+    },
+    async convertAllToSats() {
+      if (!runner.current) throw new Error("Connect to convert.");
+      await runner.current.convertAllToSats();
+      await refreshBalances();
+    },
+    async convertAllToStable() {
+      if (!runner.current) throw new Error("Connect to convert.");
+      await runner.current.convertAllToStable();
+      runner.current.kick();
+    },
+    async checkBackup(answers) {
+      return checkBackupAnswers(await openSeed(), answers);
+    },
+    async logout() {
+      runner.current?.stop();
+      runner.current = null;
+      seedForConnect.current = null;
+      setConnected(false);
+      await wallet.disconnect();
+      await wipeDevice(); // web reloads the page here
+      setBalances(null);
+      setStack(null);
+      setStackStatus(NO_STATUS);
+      setAdminUnlocked(false);
+      setPendingMnemonic(null);
+      setStageState("none");
+      onReset?.();
+    },
     async applySettings() {
       const words = seedForConnect.current;
       if (!words) return;
+      runner.current?.stop();
+      runner.current = null;
       setConnected(false);
       await wallet.disconnect();
       await connectWith(words);

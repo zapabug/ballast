@@ -25,7 +25,7 @@ export default function Check() {
     setError(null);
     try {
       await confirmBackup();
-      router.replace("/setup/stable");
+      router.replace("/setup/stack");
     } catch (e) {
       setError(errorMessage(e));
       setBusy(false);

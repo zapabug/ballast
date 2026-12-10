@@ -2,6 +2,9 @@
 
 Uses Breez SDK Stable Balance as shipped. We don't write our own conversion logic.
 
+*Changed by feat-stack (2026-12-10): Ballast now runs Stable itself, with a monthly stack.
+STB-01, STB-02 and STB-03 are replaced by STK-01..STK-08. STB-04, STB-05 and STB-07 stay.*
+
 ## What the SDK does (read from source, 2026-11-12)
 
 - Once the sats balance is ≥ `threshold_sats`, it converts the **whole** sats balance to

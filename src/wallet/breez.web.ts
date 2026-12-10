@@ -12,34 +12,54 @@ import {
   type WalletEvent,
 } from "./adapter.ts";
 import { toConversionQuote, toSendTarget, toWalletPayment } from "./breezMap.ts";
+import { maxQuoteSats, scaleTokens, tokensForSats } from "../stack/rules.ts";
+
+/** STK-06: how many times a quote is scaled down before the conversion waits for the next run. */
+const QUOTE_TRIES = 3;
 
 export function createWallet(): WalletAdapter {
   let sdk: BreezSdk | null = null;
   let lnurlDomain: string | undefined;
   let stableTokenId: string | null = null;
+  let slippageBps = 0;
+  let ownAddress: string | null = null;
+  let decimals: number | null = null;
 
   const need = (): BreezSdk => {
     if (!sdk) throw new NotConnectedError();
     return sdk;
   };
+  const token = (): string => {
+    if (!stableTokenId) throw new NotConnectedError();
+    return stableTokenId;
+  };
+  /** STK-06: the wallet's own Spark address; a send to it with a conversion stays in the wallet. */
+  const sparkAddress = async (): Promise<string> => {
+    ownAddress ??= (await need().receivePayment({ paymentMethod: { type: "sparkAddress" } })).paymentRequest;
+    return ownAddress;
+  };
+  const stableDecimals = async (): Promise<number> => {
+    if (decimals !== null) return decimals;
+    const { tokensMetadata } = await need().getTokensMetadata({ tokenIdentifiers: [token()] });
+    const m = tokensMetadata[0];
+    if (!m) throw new Error("Breez has no details for the stable token.");
+    decimals = m.decimals;
+    return decimals;
+  };
+  const toSats = () => ({ conversionType: { type: "toBitcoin" as const, fromTokenIdentifier: token() }, maxSlippageBps: slippageBps });
 
   return {
-    async connect({ mnemonic, apiKey, storageDir, stable }: ConnectOptions) {
+    async connect({ mnemonic, apiKey, storageDir, stableTokenId: tokenId, maxSlippageBps }: ConnectOptions) {
       if (!apiKey) throw new MissingApiKeyError();
       if (sdk) return;
       const breez = await loadBreez();
       const config = breez.defaultConfig("mainnet");
       lnurlDomain = config.lnurlDomain;
       config.apiKey = apiKey;
-      if (stable) {
-        stableTokenId = stable.tokenIdentifier;
-        config.stableBalanceConfig = {
-          tokens: [{ label: stable.sdkLabel, tokenIdentifier: stable.tokenIdentifier }],
-          maxSlippageBps: stable.maxSlippageBps,
-          ...(stable.activeByDefault ? { defaultActiveLabel: stable.sdkLabel } : {}),
-          ...(stable.thresholdSats !== undefined ? { thresholdSats: stable.thresholdSats } : {}),
-        };
-      }
+      // STK-01: no stableBalanceConfig. Breez then converts nothing by itself, and a USD balance
+      // held from before stays as it is (only turning Breez's Stable off converts it back).
+      stableTokenId = tokenId;
+      slippageBps = maxSlippageBps;
       sdk = await breez.connect({ config, seed: { type: "mnemonic", mnemonic }, storageDir });
     },
 
@@ -47,6 +67,7 @@ export function createWallet(): WalletAdapter {
       if (!sdk) return;
       const s = sdk;
       sdk = null;
+      ownAddress = null;
       await s.disconnect();
     },
 
@@ -89,19 +110,21 @@ export function createWallet(): WalletAdapter {
       return toSendTarget(await need().parse(raw), raw);
     },
 
-    async prepareSend(target, amountSats): Promise<PreparedSend> {
+    async prepareSend(target, amountSats, from = "sats"): Promise<PreparedSend> {
       // CA-04: the recipient gets exactly the amount; the fee is paid on top.
       const feePolicy = "feesExcluded" as const;
+      // STK-09: paying from USD asks the SDK to convert what the payment needs; sats are left alone.
+      const conversion = from === "stable" ? { conversionOptions: toSats() } : {};
       if (target.kind === "lnurl") {
         if (!amountSats) throw new Error("Enter an amount.");
         if (amountSats < target.minSats || amountSats > target.maxSats) {
           throw new Error(`This address takes ${target.minSats.toLocaleString("en")} to ${target.maxSats.toLocaleString("en")} sats.`);
         }
-        // No conversionOptions: the SDK adds the Stable Balance conversion itself (docs/04, CSH-04).
         const prepared = await need().prepareLnurlPay({
           amount: BigInt(amountSats),
           payRequest: target.handle as LnurlPayRequestDetails,
           feePolicy,
+          ...conversion,
         });
         const out: PreparedSend = {
           target,
@@ -110,14 +133,15 @@ export function createWallet(): WalletAdapter {
           paymentHash: prepared.invoiceDetails.paymentHash,
           handle: { kind: "lnurl", prepared },
         };
-        const conversion = toConversionQuote(prepared.conversionEstimate);
-        if (conversion) out.conversion = conversion;
+        const quote = toConversionQuote(prepared.conversionEstimate);
+        if (quote) out.conversion = quote;
         return out;
       }
       if (target.kind !== "bolt11") throw new Error(`Can't pay a ${target.type}`);
       const req: Parameters<BreezSdk["prepareSendPayment"]>[0] = {
         paymentRequest: { type: "input", input: target.bolt11 },
         feePolicy,
+        ...conversion,
       };
       if (target.amountSats === undefined) {
         if (!amountSats) throw new Error("This invoice has no amount; enter one.");
@@ -133,8 +157,8 @@ export function createWallet(): WalletAdapter {
         paymentHash: target.paymentHash,
         handle: { kind: "send", prepared },
       };
-      const conversion = toConversionQuote(prepared.conversionEstimate);
-      if (conversion) out.conversion = conversion;
+      const quote = toConversionQuote(prepared.conversionEstimate);
+      if (quote) out.conversion = quote;
       return out;
     },
 
@@ -174,19 +198,56 @@ export function createWallet(): WalletAdapter {
       return rate.value;
     },
 
-    async stableMinSats(tokenIdentifier) {
-      const limits = await need().fetchConversionLimits({ conversionType: { type: "fromBitcoin" }, tokenIdentifier });
-      return limits.minFromAmount === undefined ? undefined : Number(limits.minFromAmount);
+    async conversionMins() {
+      const s = need();
+      const [to, from] = await Promise.all([
+        s.fetchConversionLimits({ conversionType: { type: "fromBitcoin" }, tokenIdentifier: token() }),
+        s.fetchConversionLimits({ conversionType: { type: "toBitcoin", fromTokenIdentifier: token() } }),
+      ]);
+      return {
+        ...(to.minFromAmount !== undefined ? { toStableSats: Number(to.minFromAmount) } : {}),
+        ...(from.minFromAmount !== undefined ? { toSatsTokens: from.minFromAmount } : {}),
+      };
     },
 
-    async stableActive() {
-      return (await need().getUserSettings()).stableBalanceActiveLabel !== undefined;
+    stableDecimals,
+
+    async convertToStable(maxSats, usdPerBtc) {
+      const s = need();
+      const input = await sparkAddress();
+      const allowed = maxQuoteSats(maxSats, slippageBps);
+      let tokens = tokensForSats(maxSats, usdPerBtc, await stableDecimals(), slippageBps);
+      for (let i = 0; i < QUOTE_TRIES && tokens > 0n; i++) {
+        const prepared = await s.prepareSendPayment({
+          paymentRequest: { type: "input", input },
+          amount: tokens,
+          tokenIdentifier: token(),
+          conversionOptions: { conversionType: { type: "fromBitcoin" }, maxSlippageBps: slippageBps },
+        });
+        const est = prepared.conversionEstimate;
+        if (!est) throw new Error("Breez gave no conversion quote.");
+        const satsIn = Number(est.amountIn); // FromBitcoin: the sats the conversion takes
+        if (satsIn <= allowed) {
+          await s.sendPayment({ prepareResponse: prepared });
+          return { satsIn, tokensOut: est.amountOut };
+        }
+        tokens = scaleTokens(tokens, satsIn, allowed);
+      }
+      throw new Error("The conversion quote needs more sats than are above the stack. Trying again later.");
     },
 
-    async setStableActive(active, sdkLabel) {
-      await need().updateUserSettings({
-        stableBalanceActiveLabel: active ? { type: "set", label: sdkLabel } : { type: "unset" },
+    async convertAllToSats() {
+      const s = need();
+      const held = (await s.getInfo({ ensureSynced: false })).tokenBalances.get(token())?.balance ?? 0n;
+      if (held <= 0n) throw new Error("There is no USD to convert.");
+      const prepared = await s.prepareSendPayment({
+        paymentRequest: { type: "input", input: await sparkAddress() },
+        amount: held,
+        tokenIdentifier: token(),
+        conversionOptions: toSats(),
       });
+      await s.sendPayment({ prepareResponse: prepared });
+      return { tokensIn: held, satsOut: Number(prepared.amount) };
     },
 
     async onEvent(listener: (e: WalletEvent) => void) {
@@ -194,11 +255,6 @@ export function createWallet(): WalletAdapter {
       const id = await s.addEventListener({
         onEvent: (e) => {
           if (e.type === "synced") listener({ kind: "synced" });
-          else if (e.type === "stableBalanceConversionFailed") {
-            const ev: WalletEvent = { kind: "stableConversionFailed", conversion: e.conversion, error: e.error };
-            if (e.retryInSecs !== undefined) ev.retryInSecs = e.retryInSecs;
-            listener(ev);
-          }
           else if (e.type === "paymentSucceeded" || e.type === "paymentPending" || e.type === "paymentFailed") {
             listener({ kind: "payment", payment: toWalletPayment(e.payment) });
           }

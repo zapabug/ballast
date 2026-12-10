@@ -31,3 +31,10 @@ export async function saveSale(sale: SaleRow): Promise<void> {
 export async function saveCashout(c: Cashout): Promise<void> {
   await (await db()).runAsync("INSERT OR REPLACE INTO cashouts (cashout_id, row) VALUES (?, ?)", c.cashout_id, JSON.stringify(c));
 }
+
+/** STK-15: Log out closes the database before deleting it. */
+export async function closeLedgerStore(): Promise<void> {
+  const p = dbp;
+  dbp = null;
+  if (p) await (await p).closeAsync();
+}

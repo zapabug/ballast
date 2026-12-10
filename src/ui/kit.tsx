@@ -26,8 +26,8 @@ export function Screen({ children }: { children: ReactNode }) {
   );
 }
 
-export function Title({ children }: { children: ReactNode }) {
-  return <Text style={[styles.title, { color: usePalette().fg }]}>{children}</Text>;
+export function Title({ children, tone = "fg" }: { children: ReactNode; tone?: "fg" | "bad" }) {
+  return <Text style={[styles.title, { color: usePalette()[tone] }]}>{children}</Text>;
 }
 
 export function Body({ children, tone = "fg" }: { children: ReactNode; tone?: "fg" | "muted" | "warn" | "bad" | "good" }) {
@@ -38,9 +38,23 @@ export function Big({ children }: { children: ReactNode }) {
   return <Text style={[styles.big, { color: usePalette().fg }]}>{children}</Text>;
 }
 
-export function Button({ label, onPress, kind = "primary", disabled, busy }: { label: string; onPress: () => void; kind?: "primary" | "plain"; disabled?: boolean; busy?: boolean }) {
+/** "danger" is the red confirm for what can't be undone; "dangerPlain" the red button that opens it (STK-12). */
+export function Button({
+  label,
+  onPress,
+  kind = "primary",
+  disabled,
+  busy,
+}: {
+  label: string;
+  onPress: () => void;
+  kind?: "primary" | "plain" | "danger" | "dangerPlain";
+  disabled?: boolean;
+  busy?: boolean;
+}) {
   const c = usePalette();
-  const primary = kind === "primary";
+  const primary = kind === "primary" || kind === "danger";
+  const tint = kind === "danger" || kind === "dangerPlain" ? c.bad : c.accent;
   return (
     <Pressable
       accessibilityRole="button"
@@ -48,10 +62,18 @@ export function Button({ label, onPress, kind = "primary", disabled, busy }: { l
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: primary ? c.accent : "transparent", borderColor: primary ? c.accent : c.line, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 },
+        {
+          backgroundColor: primary ? tint : "transparent",
+          borderColor: primary || kind === "dangerPlain" ? tint : c.line,
+          opacity: disabled ? 0.4 : pressed ? 0.8 : 1,
+        },
       ]}
     >
-      {busy ? <ActivityIndicator color={primary ? c.accentFg : c.fg} /> : <Text style={[styles.buttonText, { color: primary ? c.accentFg : c.fg }]}>{label}</Text>}
+      {busy ? (
+        <ActivityIndicator color={primary ? c.accentFg : c.fg} />
+      ) : (
+        <Text style={[styles.buttonText, { color: primary ? c.accentFg : kind === "dangerPlain" ? c.bad : c.fg }]}>{label}</Text>
+      )}
     </Pressable>
   );
 }

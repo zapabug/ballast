@@ -26,7 +26,7 @@
 ```
 app/                 screens (Expo Router)
   pos/               keypad, invoice QR, paid screen        → docs/03
-  balance/           balances, stable toggle, threshold     → docs/04
+  balance/           balances, stable toggle, monthly stack → docs/04, feat-stack
   cashout/           scan/paste target, amount, confirm     → docs/05
   ledger/            list + CSV export                      → docs/06
   setup/             create / restore / backup words        → docs/07
@@ -53,11 +53,12 @@ src/
 
 ```
 Customer wallet ──Lightning──▶ Ballast (Spark, merchant keys)
-                                   │  Stable Balance (SDK): sats → USDB
+                                   │  Ballast's stack runner (feat-stack): sats above
+                                   │  the monthly stack → USDB, via the SDK
                                    ▼
                               USDB balance
                                    │  Cash-out: pay merchant-entered invoice
-                                   │  (SDK converts USDB → sats as needed)
+                                   │  (USD first: the SDK converts USDB → sats as needed)
                                    ▼
                      Offramp (Bringin / Kraken / …) ──SEPA──▶ Business IBAN
 Ledger (device): sale lines + cash-out batches ──CSV──▶ accountant

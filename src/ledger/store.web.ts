@@ -42,3 +42,10 @@ export const loadSales = () => all<SaleRow>("sales");
 export const saveSale = (sale: SaleRow) => put("sales", sale);
 export const loadCashouts = () => all<Cashout>("cashouts");
 export const saveCashout = (cashout: Cashout) => put("cashouts", cashout);
+
+/** STK-15: Log out closes the database (web deletes it after a reload). */
+export async function closeLedgerStore(): Promise<void> {
+  const p = dbp;
+  dbp = null;
+  if (p) (await p).close();
+}

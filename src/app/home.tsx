@@ -1,4 +1,4 @@
-// Wallet home: balances (STB-04), conversion status (STB-05), today's sales, and the way to each screen.
+// Wallet home: balances (STB-04), the stack (feat-stack), conversion status (STB-05, STK-07), today's sales, and the way to each screen.
 import { useEffect, useState } from "react";
 import { Redirect, router } from "expo-router";
 import { useWallet } from "@/state/WalletContext";
@@ -25,7 +25,7 @@ const CONVERSION_TEXT: Record<ConversionState, string> = {
 
 function HomeView() {
   const guard = useReadyGuard();
-  const { wallet, connected, connectError, balances, storagePersisted, reconnect, conversionFailure, subscribe } = useWallet();
+  const { wallet, connected, connectError, balances, storagePersisted, reconnect, stack, stackStatus, subscribe } = useWallet();
   const { sales } = useLedger();
   const { rate } = useEurRate();
   const now = useNow();
@@ -51,7 +51,9 @@ function HomeView() {
   if (guard) return <Redirect href={guard} />;
   const today = dayTotal(sales, dayOf(isoInZone(now)));
   const usdCents = balances?.stable ? tokenToUsdCents(balances.stable.amount, balances.stable.decimals) : 0;
-  const retryIn = conversionFailure?.retryAtMs ? Math.max(0, Math.round((conversionFailure.retryAtMs - now) / 1000)) : null;
+  const failure = stackStatus.failure;
+  const retryIn = failure ? Math.max(0, Math.round((failure.retryAtMs - now) / 1000)) : null;
+  const stackSats = stack ? Math.min(stack.stackSats, balances?.sats ?? 0) : null;
 
   return (
     <Screen>
@@ -62,11 +64,17 @@ function HomeView() {
           <Big>{`${STABLE_DISPLAY_LABEL} ${formatEur(usdCents)}`}</Big>
           {rate?.usdPerBtc ? <Body tone="muted">{`≈ €${formatEur(usdCentsToEurCents(usdCents, rate.eurPerBtc, rate.usdPerBtc))}`}</Body> : null}
           <Body>{`${balances.sats.toLocaleString("en")} sats${rate ? ` ≈ €${formatEur(satsToEurCents(balances.sats, rate.eurPerBtc))}` : ""}`}</Body>
+          {stack && stackSats !== null ? (
+            <Body tone="muted">
+              {stack.stableOn
+                ? `Stack ${stackSats.toLocaleString("en")} sats. This month €${formatEur(stack.monthEurCents)} of €${formatEur(stack.targetEurCents)} kept as bitcoin.`
+                : `Stack ${stackSats.toLocaleString("en")} sats. Stable is off: every payment stays sats.`}
+            </Body>
+          ) : null}
           {rate ? <Body tone="muted">{`Rate ${rate.eurPerBtc.toLocaleString("en")} €/BTC, ${new Date(rate.fetchedAtMs).toLocaleTimeString()}`}</Body> : null}
           {lastConversion ? <Body tone={lastConversion === "completed" ? "good" : lastConversion === "pending" ? "muted" : "bad"}>{CONVERSION_TEXT[lastConversion]}</Body> : null}
-          {conversionFailure ? (
-            <ErrorText error={`Conversion failed: ${conversionFailure.error}${retryIn !== null ? ` (retry in ${retryIn} s)` : ""}`} />
-          ) : null}
+          {stackStatus.converting ? <Body tone="muted">{`Converting sats above the stack to ${STABLE_DISPLAY_LABEL}…`}</Body> : null}
+          {failure ? <ErrorText error={`Conversion failed: ${failure.error}${retryIn !== null ? ` (next try in ${retryIn} s)` : ""}`} /> : null}
           <ErrorText error={balances.syncError} />
         </>
       ) : connectError ? (

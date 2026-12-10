@@ -44,3 +44,10 @@ export function currentMonthRange(todayIso: string): { from: string; to: string 
   const mm = String(m).padStart(2, "0");
   return { from: `${y}-${mm}-01`, to: `${y}-${mm}-${String(last).padStart(2, "0")}` };
 }
+
+/** STK-15: every date in the ledger, from the oldest record to today ("YYYY-MM-DD"). */
+export function fullRange(records: { created_at: string }[], todayIso: string): { from: string; to: string } {
+  const today = todayIso.slice(0, 10);
+  const oldest = records.reduce((m, r) => (r.created_at.slice(0, 10) < m ? r.created_at.slice(0, 10) : m), today);
+  return { from: oldest, to: today };
+}

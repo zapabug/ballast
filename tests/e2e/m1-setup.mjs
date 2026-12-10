@@ -1,5 +1,5 @@
 // M1 browser check: create → words → backup check → POS, a reload opens with no PIN (PIN-01),
-// the admin gate (PIN-03/04/07), restore in a fresh browser, and no seed word in storage in plain
+// the admin gate (PIN-03/04/07), Log out (STK-15), restore in a fresh browser, and no seed word in storage in plain
 // text or in any request (HR-01, M1-EC3/EC6/EC7).
 // Usage: serve dist/ (npx expo export --platform web), then
 //   node tests/e2e/m1-setup.mjs http://127.0.0.1:8765
@@ -45,14 +45,11 @@ async function answerCheck(page, words, wrong = false) {
   await page.getByRole("button", { name: "Check" }).filter({ visible: true }).click();
 }
 
-// STB-02: the threshold screen. With a key the wallet is connected and offers Save; without one
-// it offers "Continue with the minimum for now". Either one lands on the POS.
-async function passThreshold(p) {
-  const cont = p.getByRole("button", { name: "Continue with the minimum for now" }).filter({ visible: true });
-  const save = p.getByRole("button", { name: "Save" }).filter({ visible: true });
-  await cont.or(save).first().waitFor();
-  if (await cont.first().isVisible()) await cont.click();
-  else await save.click();
+// STK-03: the monthly stack screen, prefilled €0 (NUM-17). Save lands on the POS.
+async function passStack(p) {
+  await p.getByText("How much to keep as bitcoin each month?").filter({ visible: true }).waitFor();
+  assert.equal(await p.locator("input").filter({ visible: true }).first().inputValue(), "0.00", "NUM-17: prefilled €0");
+  await p.getByRole("button", { name: "Save" }).filter({ visible: true }).click();
 }
 
 // --- create ---
@@ -84,9 +81,8 @@ console.log("ok  KEY-03: wrong answer shows the words again");
 
 await page.getByRole("button", { name: "I wrote them down" }).filter({ visible: true }).click();
 await answerCheck(page, words);
-await page.getByText("When to switch to dollars").filter({ visible: true }).waitFor();
-console.log("ok  STB-02: setup asks for the Stable Balance threshold");
-await passThreshold(page);
+await passStack(page);
+console.log("ok  STK-03: setup asks for the monthly stack, prefilled €0");
 await page.getByRole("button", { name: "Charge" }).filter({ visible: true }).waitFor();
 console.log("ok  M1-EC3: create → backup check → ready (lands on the POS)");
 await page.getByRole("button", { name: "Wallet" }).filter({ visible: true }).click();
@@ -133,6 +129,30 @@ await page.getByRole("button", { name: "Show backup words" }).filter({ visible: 
 await page.getByText(phrase).filter({ visible: true }).waitFor();
 console.log("ok  PIN-03/PIN-07: settings and the words open with the session PIN; STB-07 note present");
 
+// --- STK-15 Log out: wrong words refused; then the 3-word check, CSV skipped, everything deleted ---
+const before = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
+await page.getByText("Danger zone").filter({ visible: true }).waitFor();
+await page.getByRole("button", { name: "Log out" }).filter({ visible: true }).click();
+await page.getByRole("button", { name: "I have my 12 words" }).filter({ visible: true }).click();
+await answerCheck(page, words, true);
+await page.getByText("Those words don't match", { exact: false }).filter({ visible: true }).waitFor();
+assert.ok(!(await page.locator("body").innerText()).includes(phrase), "STK-15: the words aren't shown");
+await answerCheck(page, words);
+await page.getByText("Keep your sales").filter({ visible: true }).waitFor();
+await page.getByRole("button", { name: "Skip" }).filter({ visible: true }).click();
+await page.getByRole("button", { name: "Log out and delete" }).filter({ visible: true }).click();
+await passKeyScreen(page);
+const left = await page.evaluate(async () => ({
+  keys: Object.keys(localStorage).filter((k) => k.startsWith("ballast:")),
+  dbs: (await indexedDB.databases()).map((d) => d.name),
+  pending: localStorage.getItem("ballast-wipe-pending"),
+}));
+assert.deepEqual(left.keys.filter((k) => /vault|stage|deviceKey|pinCheck|stack/.test(k)), [], "STK-15: seed, PIN and stack gone");
+assert.equal(left.pending, null, "STK-15: the wipe finished after the reload");
+const breezDbs = before.filter((n) => n && n !== "ballast-ledger");
+assert.ok(!breezDbs.some((n) => left.dbs.includes(n)), `STK-15: Breez's data deleted (${breezDbs.length} database(s) before)`);
+console.log(`ok  STK-15: Log out checks 3 words, then deletes the wallet (${breezDbs.length} Breez database(s) removed) and returns to setup`);
+
 // --- restore in a fresh browser (M1-EC6, BEH-01) ---
 const ctxB = await browser.newContext();
 const pageB = await ctxB.newPage();
@@ -144,8 +164,7 @@ const pinsB = pageB.locator('input[type="password"]');
 await pinsB.nth(0).fill(PIN);
 await pinsB.nth(1).fill(PIN);
 await pageB.getByRole("button", { name: "Restore" }).click();
-await pageB.getByText("When to switch to dollars").filter({ visible: true }).waitFor();
-await passThreshold(pageB);
+await passStack(pageB);
 await pageB.getByRole("button", { name: "Charge" }).filter({ visible: true }).waitFor();
 console.log("ok  M1-EC6 (UI part): restore goes straight to the POS; balance match needs the API key");
 

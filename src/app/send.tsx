@@ -1,5 +1,6 @@
 // M1 send: paste a BOLT11 invoice → prepare → confirm → send. Lightning addresses come in M4 (docs/05).
-import { useState } from "react";
+// STK-11: paid from sats; if the sats don't cover it, from USD. Conversions are held from Continue to the result.
+import { useEffect, useRef, useState } from "react";
 import { Redirect } from "expo-router";
 import { useWallet } from "@/state/WalletContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
@@ -10,7 +11,13 @@ import { Big, Body, Button, ErrorText, Field, Screen, Title, errorMessage } from
 
 function SendInner() {
   const guard = useReadyGuard();
-  const { wallet, refreshBalances } = useWallet();
+  const { wallet, refreshBalances, balances, holdConversions } = useWallet();
+  const release = useRef<(() => void) | null>(null);
+  useEffect(() => () => release.current?.(), []);
+  const unhold = () => {
+    release.current?.();
+    release.current = null;
+  };
   const [input, setInput] = useState("");
   const [target, setTarget] = useState<SendTarget | null>(null);
   const [amount, setAmount] = useState("");
@@ -34,6 +41,7 @@ function SendInner() {
   };
 
   const reset = () => {
+    unhold();
     setInput("");
     setTarget(null);
     setAmount("");
@@ -67,6 +75,7 @@ function SendInner() {
             run(async () => {
               setResult(await wallet.send(prepared));
               await refreshBalances();
+              unhold();
             })
           }
         />
@@ -103,7 +112,19 @@ function SendInner() {
           label="Continue"
           busy={busy}
           disabled={expired || (target.amountSats === undefined && !(sats > 0))}
-          onPress={() => run(async () => setPrepared(await wallet.prepareSend(target, target.amountSats === undefined ? sats : undefined)))}
+          onPress={() =>
+            run(async () => {
+              const amount = target.amountSats ?? sats;
+              const from = amount > (balances?.sats ?? 0) && balances?.stable && balances.stable.amount > 0n ? "stable" : "sats";
+              release.current ??= holdConversions();
+              try {
+                setPrepared(await wallet.prepareSend(target, target.amountSats === undefined ? sats : undefined, from));
+              } catch (e) {
+                unhold();
+                throw e;
+              }
+            })
+          }
         />
         <Button kind="plain" label="Cancel" onPress={reset} />
       </Screen>

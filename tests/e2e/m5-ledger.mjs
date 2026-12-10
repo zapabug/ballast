@@ -36,14 +36,8 @@ const pins = page.locator('input[type="password"]');
 await pins.nth(0).fill(PIN);
 await pins.nth(1).fill(PIN);
 await page.getByRole("button", { name: "Restore" }).click();
-// STB-02: with a key the wallet connects and offers Save; without one it offers Continue.
-{
-  const cont = v(page.getByRole("button", { name: "Continue with the minimum for now" }));
-  const save = v(page.getByRole("button", { name: "Save" }));
-  await cont.or(save).first().waitFor();
-  if (await cont.first().isVisible()) await cont.click();
-  else await save.click();
-}
+// STK-03: the monthly stack screen (prefilled €0); Save lands on the POS.
+await v(page.getByRole("button", { name: "Save" })).click();
 await v(page.getByRole("button", { name: "Wallet" })).click();
 // PIN-03: the ledger sits behind the gate; one PIN opens it for the session.
 await v(page.locator('input[type="password"]')).fill(PIN);

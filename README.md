@@ -5,7 +5,8 @@ holding bitcoin's price swings.
 
 - You type the price in euros. Your customer scans a QR code and pays in sats.
 - The money is kept as a US-dollar stable balance (USDB), so its value doesn't move with
-  bitcoin.
+  bitcoin. If you want, Ballast keeps part of each month's payments as bitcoin first: a
+  monthly stack you choose in euros.
 - When you want cash, you pay a Lightning invoice from your own exchange or offramp
   account, and it sends euros to your bank.
 - Every sale is one line in a ledger you can export for your accountant.
@@ -38,7 +39,8 @@ Nobody else holds it, there's no account, and Ballast charges no fee.
 3. Choose a PIN. The till never asks for it; the PIN opens the wallet's settings, balance
    and the rest of the admin screens.
 4. Write down the 12 words, then answer the backup check.
-5. Choose when bitcoin should switch to dollars (the threshold), or keep the minimum.
+5. Choose how much to keep as bitcoin each month. €0 means every payment comes in as
+   dollars. Ballast converts while the app is open.
 6. You're on the till. Type a price and tap **Charge**.
 
 On the web version, your browser can delete the wallet's data. If Ballast warns you about

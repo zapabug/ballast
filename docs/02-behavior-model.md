@@ -65,7 +65,7 @@
 | NUM-06 | Smallest charge | €0.10 | PROPOSED |
 | NUM-07 | Largest charge | OPEN (decide during build); proposed = none of our own, SDK/LSP limits apply | OPEN |
 | NUM-08 | Stable Balance default | on | settled (zapa) |
-| NUM-09 | Stable threshold | set by the merchant at setup, in EUR, stored as sats at that day's rate; floor = SDK protocol minimum | settled (zapa); floor value read from the SDK |
+| NUM-09 | Stable threshold | *Replaced by NUM-17 (feat-stack, 2026-12-10): Ballast runs Stable itself.* Was: set by the merchant at setup, in EUR, stored as sats at that day's rate; floor = SDK protocol minimum | replaced |
 | NUM-10 | Stable slippage | SDK default (10 bps) | PROPOSED |
 | NUM-11 | Wallet fee | 0% | settled (zapa) |
 | NUM-12 | Max sats per manual test payment | 5,000 sats | PROPOSED |
@@ -73,3 +73,5 @@
 | NUM-14 | Money in the ledger | EUR as integer cents, sats as integers, rate as EUR per BTC with 2 decimals | PROPOSED |
 | NUM-15 | Backup words | 12 (BIP-39) | PROPOSED (matches the staff wallet in justworks-business) |
 | NUM-16 | Cash-out **All** reserve | 5% of the balance kept back for the network fee and the stable conversion (feat-cashout-amount, CA-03) | settled (zapa 2026-12-09) |
+| NUM-17 | Monthly stack | the EUR value of payments kept as sats each month; set at setup, prefilled €0 (0 = everything stable), changeable in Settings (feat-stack, STK-03) | settled (zapa 2026-12-10) |
+| NUM-18 | Conversion retry after a failure | 30 s, doubling, at most 1 h (feat-stack, STK-07) | PROPOSED (Breez's own schedule) |

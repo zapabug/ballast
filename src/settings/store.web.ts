@@ -8,3 +8,6 @@ export async function readSetting<T>(key: string): Promise<T | null> {
 export async function writeSetting<T>(key: string, value: T): Promise<void> {
   localStorage.setItem(PREFIX + key, JSON.stringify(value));
 }
+
+/** STK-15: nothing to close on web (localStorage). */
+export async function closeSettingsStore(): Promise<void> {}

@@ -22,14 +22,9 @@ async function passKeyScreen(page) {
 const page = await (await browser.newContext()).newPage();
 const visible = (l) => l.filter({ visible: true });
 
-// STB-02: the threshold screen. With a key the wallet is connected and offers Save; without one
-// it offers "Continue with the minimum for now". Either one lands on the POS.
-async function passThreshold(p) {
-  const cont = p.getByRole("button", { name: "Continue with the minimum for now" }).filter({ visible: true });
-  const save = p.getByRole("button", { name: "Save" }).filter({ visible: true });
-  await cont.or(save).first().waitFor();
-  if (await cont.first().isVisible()) await cont.click();
-  else await save.click();
+// STK-03: the monthly stack screen (prefilled €0); Save lands on the POS.
+async function passStack(p) {
+  await p.getByRole("button", { name: "Save" }).filter({ visible: true }).click();
 }
 
 // Restore a throwaway wallet (generated here, never written down) to reach the POS quickly.
@@ -43,7 +38,7 @@ const pins = page.locator('input[type="password"]');
 await pins.nth(0).fill(PIN);
 await pins.nth(1).fill(PIN);
 await page.getByRole("button", { name: "Restore" }).click();
-await passThreshold(page);
+await passStack(page);
 const charge = visible(page.getByRole("button", { name: "Charge" }));
 await charge.waitFor();
 

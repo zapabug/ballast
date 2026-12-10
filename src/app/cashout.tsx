@@ -1,6 +1,8 @@
 // Cash-out (docs/05): pay any Lightning invoice or Lightning address from the merchant's own offramp.
 // Paste → amount (EUR or sats, or All less the NUM-16 reserve) → confirm with fee and stable conversion → send → record + batch.
-import { useEffect, useState } from "react";
+// feat-stack: USD first (STK-09); when the USD isn't enough, all of it becomes sats first and the
+// rest comes from the stack, with a warning (STK-10). Conversions are held from Continue to the result.
+import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Redirect } from "expo-router";
 import * as Crypto from "expo-crypto";
@@ -13,7 +15,8 @@ import { tokenToUsdCents } from "@/stable/math";
 import { allAmountSats, parseEurCents, parseSats, sendingCashout, targetLabel, type AmountUnit } from "@/cashout/rules";
 import { readSavedTargets, saveTarget, type SavedTarget } from "@/cashout/targets";
 import { readSetting, writeSetting } from "@/settings/store";
-import type { PreparedSend, SendTarget, WalletPayment } from "@/wallet/adapter";
+import { cashoutSource, stackUsed, usdCentsToSats } from "@/stack/rules";
+import type { PaySource, PreparedSend, SendTarget, WalletPayment } from "@/wallet/adapter";
 import { CASHOUT_ALL_RESERVE_PERCENT, STABLE_DISPLAY_LABEL } from "@/config/numbers";
 import { useNow } from "@/ui/useNow";
 import { useReadyGuard } from "@/ui/useReadyWallet";
@@ -27,7 +30,7 @@ const UNIT_KEY = "cashout-unit";
 
 function CashOutInner() {
   const guard = useReadyGuard();
-  const { wallet, balances, refreshBalances } = useWallet();
+  const { wallet, balances, refreshBalances, stack, holdConversions } = useWallet();
   const { startCashout, settleCashout, cashouts } = useLedger();
   const { rate } = useEurRate();
   const now = useNow();
@@ -40,10 +43,18 @@ function CashOutInner() {
   const [unit, setUnit] = useState<AmountUnit>("eur");
   const [all, setAll] = useState(false);
   const [prepared, setPrepared] = useState<PreparedSend | null>(null);
+  /** STK-10: USD isn't enough; this much USD is turned into sats first, the rest comes from the stack. */
+  const [both, setBoth] = useState<{ usdCents: number; stackSats: number; amountSats: number | undefined } | null>(null);
+  /** STK-10: USD cents already turned into sats for this cash-out (counted in the record). */
+  const [preConvertedUsd, setPreConvertedUsd] = useState(0);
+  const release = useRef<(() => void) | null>(null);
   const [result, setResult] = useState<{ payment: WalletPayment | null; cashoutId: string } | null>(null);
   const [nameToSave, setNameToSave] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // STK-06: never leave conversions held when the screen goes away.
+  useEffect(() => () => release.current?.(), []);
 
   useEffect(() => {
     void readSavedTargets().then(setSaved);
@@ -70,7 +81,18 @@ function CashOutInner() {
     }
   };
 
+  const hold = () => {
+    release.current ??= holdConversions();
+  };
+  const unhold = () => {
+    release.current?.();
+    release.current = null;
+  };
+
   const reset = () => {
+    unhold();
+    setBoth(null);
+    setPreConvertedUsd(0);
     setInput("");
     setSavedName(undefined);
     setTarget(null);
@@ -115,6 +137,10 @@ function CashOutInner() {
     const pt: Payable = prepared.target;
     const usdIn = prepared.conversion ? tokenToUsdCents(prepared.conversion.tokenIn, decimals) : 0;
     const convFee = prepared.conversion ? tokenToUsdCents(prepared.conversion.fee, decimals) : 0;
+    // STK-10: a sats-paid cash-out that reaches past the free sats takes from the stack.
+    const fromStack = prepared.conversion
+      ? 0
+      : stackUsed({ amountSats: prepared.amountSats, feeSats: prepared.feeSats, satsBalance: balances?.sats ?? 0, stackSats: stack?.stackSats ?? 0 });
     const send = () =>
       run(async () => {
         const p = prepared;
@@ -130,7 +156,7 @@ function CashOutInner() {
             amountEurCents: satsToEurCents(p.amountSats, rate.eurPerBtc),
             eurPerBtc: rate.eurPerBtc,
             feeSats: p.feeSats,
-            stableConvertedUsdCents: usdIn,
+            stableConvertedUsdCents: usdIn + preConvertedUsd,
             paymentHash: p.paymentHash,
           }),
         );
@@ -143,6 +169,7 @@ function CashOutInner() {
           setResult({ payment: null, cashoutId });
         }
         await refreshBalances();
+        unhold();
       });
     return (
       <Screen>
@@ -155,12 +182,42 @@ function CashOutInner() {
             <Body>{`From your ${STABLE_DISPLAY_LABEL} balance: ${STABLE_DISPLAY_LABEL} ${formatEur(usdIn)} converted to about ${Number(prepared.conversion.satsOut).toLocaleString("en")} sats`}</Body>
             <Body tone="muted">{`Conversion fee: ${STABLE_DISPLAY_LABEL} ${formatEur(convFee)}. The final sats can differ slightly with the price.`}</Body>
           </>
+        ) : fromStack > 0 ? (
+          <Body tone="warn">{`Uses ${fromStack.toLocaleString("en")} sats from your stack.`}</Body>
         ) : (
           <Body tone="muted">No conversion: paid from your bitcoin balance.</Body>
         )}
+        {preConvertedUsd > 0 ? <Body tone="muted">{`${STABLE_DISPLAY_LABEL} ${formatEur(preConvertedUsd)} was turned into sats for this.`}</Body> : null}
         <ErrorText error={error} />
         <Button label="Send" onPress={send} busy={busy} />
         <Button kind="plain" label="Cancel" onPress={reset} />
+      </Screen>
+    );
+  }
+
+  // --- not enough USD (STK-10) ---
+  if (both && target) {
+    const eurOfUsd = rate?.usdPerBtc ? ` (≈ €${formatEur(Math.round((both.usdCents * rate.eurPerBtc) / rate.usdPerBtc))})` : "";
+    const go = () =>
+      run(async () => {
+        await wallet.convertAllToSats(); // conversions are held, so the runner won't turn these back yet
+        setPreConvertedUsd(both.usdCents);
+        await refreshBalances();
+        setPrepared(await wallet.prepareSend(target, both.amountSats, "sats"));
+        setBoth(null);
+      });
+    return (
+      <Screen>
+        <Title>{`Not enough ${STABLE_DISPLAY_LABEL}`}</Title>
+        <Body>
+          {`Your ${STABLE_DISPLAY_LABEL} (${STABLE_DISPLAY_LABEL} ${formatEur(both.usdCents)}${eurOfUsd}) isn't enough. Ballast turns all of it into sats first, then pays the rest from ${
+            both.stackSats > 0 ? `your stack (about ${both.stackSats.toLocaleString("en")} sats)` : "your sats"
+          }.`}
+        </Body>
+        <Body tone="muted">{`If you cancel after this, the extra sats go back to ${STABLE_DISPLAY_LABEL} at the next conversion, which costs a conversion fee.`}</Body>
+        <ErrorText error={error} />
+        <Button label={`Turn ${STABLE_DISPLAY_LABEL} into sats and continue`} onPress={go} busy={busy} />
+        <Button kind="plain" label="Cancel" onPress={reset} disabled={busy} />
       </Screen>
     );
   }
@@ -225,7 +282,31 @@ function CashOutInner() {
           label="Continue"
           busy={busy}
           disabled={expired || !fresh || !(sats > 0)}
-          onPress={() => run(async () => setPrepared(await wallet.prepareSend(target, fixed === undefined ? sats : undefined)))}
+          onPress={() =>
+            run(async () => {
+              const amount = fixed === undefined ? sats : undefined;
+              const plan = cashoutSource({ amountSats: sats, satsBalance: balances?.sats ?? 0, stackSats: stack?.stackSats ?? 0, stableUsdCents, usdPerBtc: rate?.usdPerBtc });
+              hold();
+              try {
+                if (plan.kind === "both") {
+                  setBoth({ usdCents: plan.usdCents, stackSats: plan.stackSats, amountSats: amount });
+                  return;
+                }
+                const from: PaySource = plan.kind === "stable" ? "stable" : "sats";
+                try {
+                  setPrepared(await wallet.prepareSend(target, amount, from));
+                } catch (e) {
+                  // STK-10: the USD looked enough but can't cover the fee and conversion: turn it all into sats first.
+                  if (from !== "stable") throw e;
+                  const free = Math.max(0, (balances?.sats ?? 0) - (stack?.stackSats ?? 0));
+                  setBoth({ usdCents: stableUsdCents, stackSats: Math.max(0, sats - usdCentsToSats(stableUsdCents, rate?.usdPerBtc) - free), amountSats: amount });
+                }
+              } catch (e) {
+                unhold();
+                throw e;
+              }
+            })
+          }
         />
         <Button kind="plain" label="Cancel" onPress={reset} />
       </Screen>

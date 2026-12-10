@@ -7,7 +7,7 @@
 1. First screen: **Create wallet** or **Restore from 12 words**.
 2. Create: the app generates 12 words (NUM-15) and shows them, then asks the merchant to
    pick 3 random words to confirm (KEY-03). The wallet is then `ready`.
-3. Stable Balance threshold (STB-02).
+3. Monthly stack (feat-stack STK-03, NUM-17; it replaced the Stable Balance threshold, STB-02).
 4. Done → POS.
 
 ## Requirements

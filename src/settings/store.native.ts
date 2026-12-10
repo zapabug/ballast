@@ -20,3 +20,10 @@ export async function readSetting<T>(key: string): Promise<T | null> {
 export async function writeSetting<T>(key: string, value: T): Promise<void> {
   await (await db()).runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", key, JSON.stringify(value));
 }
+
+/** STK-15: Log out closes the database before deleting it. */
+export async function closeSettingsStore(): Promise<void> {
+  const p = dbp;
+  dbp = null;
+  if (p) await (await p).closeAsync();
+}
