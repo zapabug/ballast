@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
+import * as SplashScreen from "expo-splash-screen";
 import { WalletProvider } from "@/state/WalletContext";
 import { LedgerProvider } from "@/state/LedgerContext";
 import { Header } from "@/ui/Header";
@@ -11,6 +12,9 @@ import { Opening } from "@/ui/Opening";
 import { FONT_FILES } from "@/ui/fonts";
 import { colors } from "@/ui/theme";
 import { finishWipe } from "@/keys/wipe";
+
+// DES-08/DES-13: the launch screen stays until the fonts are in, then the opening picks up from it.
+void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   // STK-15: a Log out begun before a reload finishes before anything opens a database.
@@ -22,7 +26,11 @@ export default function RootLayout() {
   useEffect(() => {
     void finishWipe().finally(() => setReady(true));
   }, []);
-  if (!ready || (!fontsLoaded && !fontError)) return null;
+  const show = ready && (fontsLoaded || !!fontError);
+  useEffect(() => {
+    if (show) SplashScreen.hide();
+  }, [show]);
+  if (!show) return null;
   return (
     <WalletProvider key={epoch} onReset={() => setEpoch((n) => n + 1)}>
       <LedgerProvider>

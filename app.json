@@ -6,11 +6,11 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "android": {
       "package": "world.atlantislabs.ballast",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#121212",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -23,8 +23,8 @@
       "name": "Ballast",
       "shortName": "Ballast",
       "display": "standalone",
-      "themeColor": "#1a1a1a",
-      "backgroundColor": "#ffffff"
+      "themeColor": "#121212",
+      "backgroundColor": "#121212"
     },
     "plugins": [
       "expo-router",
@@ -32,7 +32,16 @@
       "expo-sqlite",
       "expo-sharing",
       "@breeztech/breez-sdk-spark-react-native",
-      "expo-local-authentication"
+      "expo-local-authentication",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#121212",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 92,
+          "resizeMode": "contain"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false
