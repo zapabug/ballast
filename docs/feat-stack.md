@@ -77,7 +77,11 @@ drastic settings".
   - It pauses while a cash-out or a send is being prepared or sent.
 - **STK-07** **Status** (keeps STB-05). The balance screen shows a conversion while it runs,
   when it's done, and when it failed, with the time of the next try. A failed conversion is
-  retried after NUM-18. A failure is never hidden.
+  retried after NUM-18. The first failure in a row is quiet *(zapa 2026-12-10)*: the screen
+  keeps showing the conversion as running until the retry, because right after a payment
+  Spark can still be settling it ("Failed to select leaves"), and the retry clears it. From
+  the second failure in a row, the failure and the next try are shown. If nothing is left to
+  convert by the retry (Stable off, or the stack covers the sats), the running line goes.
 - **STK-08** Sorting and converting run only while Ballast is open: only the device's keys
   can sign. Payments that arrive while it is closed are sorted and converted the next time
   it opens, by the time they arrived.
@@ -135,7 +139,8 @@ drastic settings".
 
 - **NUM-17** Monthly stack: set by the merchant at setup in EUR, prefilled €0 *(zapa)*, and
   changeable in Settings. It replaces NUM-09.
-- **NUM-18** Retrying a failed conversion: first after 30 s, then doubling, at most 1 h.
+- **NUM-18** Retrying a failed conversion: first after 30 s, then doubling, at most 1 h. The first
+  failure in a row isn't shown; from the second it is (STK-07).
   PROPOSED; it is the schedule Breez itself used.
 - NUM-08 (Stable on for new wallets), NUM-10 (slippage) and NUM-13 (time zone) apply as
   written.

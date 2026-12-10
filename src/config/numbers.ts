@@ -29,6 +29,8 @@ export const STACK_DEFAULT_EUR_CENTS = 0;
 export const CONVERSION_RETRY_FIRST_SECS = 30;
 /** NUM-18 Longest wait between conversion retries, seconds. */
 export const CONVERSION_RETRY_MAX_SECS = 3600;
+/** NUM-18 / STK-07 Failures in a row that stay quiet ("Converting…") before the failure shows. */
+export const CONVERSION_QUIET_FAILURES = 1;
 
 /** KEY-03 Word positions asked in the backup check. */
 export const BACKUP_CHECK_WORDS = 3;

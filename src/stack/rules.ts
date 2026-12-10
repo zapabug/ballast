@@ -3,7 +3,7 @@
 // stack within the sats balance; STK-06 converts only what is above the stack.
 import { satsToEurCents } from "../pos/convert.ts";
 import { isoInZone } from "../ledger/time.ts";
-import { CONVERSION_RETRY_FIRST_SECS, CONVERSION_RETRY_MAX_SECS } from "../config/numbers.ts";
+import { CONVERSION_QUIET_FAILURES, CONVERSION_RETRY_FIRST_SECS, CONVERSION_RETRY_MAX_SECS } from "../config/numbers.ts";
 
 export interface StackState {
   /** STK-02: Ballast's Stable switch. */
@@ -138,6 +138,11 @@ export function scaleTokens(tokens: bigint, quotedSats: number, allowedSats: num
 export function retryDelaySecs(failures: number): number {
   if (failures <= 0) return 0;
   return Math.min(CONVERSION_RETRY_MAX_SECS, CONVERSION_RETRY_FIRST_SECS * 2 ** (failures - 1));
+}
+
+/** STK-07: the first failure in a row is quiet (Spark may still be settling a payment). */
+export function failureShown(failuresInARow: number): boolean {
+  return failuresInARow > CONVERSION_QUIET_FAILURES;
 }
 
 /** USD cents → sats at `usdPerBtc`, rounded down. */

@@ -74,4 +74,4 @@
 | NUM-15 | Backup words | 12 (BIP-39) | PROPOSED (matches the staff wallet in justworks-business) |
 | NUM-16 | Cash-out **All** reserve | 5% of the balance kept back for the network fee and the stable conversion (feat-cashout-amount, CA-03) | settled (zapa 2026-12-09) |
 | NUM-17 | Monthly stack | the EUR value of payments kept as sats each month; set at setup, prefilled €0 (0 = everything stable), changeable in Settings (feat-stack, STK-03) | settled (zapa 2026-12-10) |
-| NUM-18 | Conversion retry after a failure | 30 s, doubling, at most 1 h (feat-stack, STK-07) | PROPOSED (Breez's own schedule) |
+| NUM-18 | Conversion retry after a failure | 30 s, doubling, at most 1 h; the first failure in a row isn't shown, from the second it is (feat-stack, STK-07) | retry PROPOSED (Breez's own schedule); quiet first failure settled (zapa 2026-12-10) |

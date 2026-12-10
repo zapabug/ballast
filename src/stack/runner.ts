@@ -7,6 +7,7 @@ import { readSetupTarget, readStack, writeStack } from "@/settings/stack";
 import {
   clampStack,
   convertibleSats,
+  failureShown,
   initialStack,
   retryDelaySecs,
   rollMonth,
@@ -61,6 +62,13 @@ export function createStackRunner(deps: {
   const setStatus = (s: Partial<StackStatus>) => {
     status = { ...status, ...s };
     deps.onStatus(status);
+  };
+
+  /** STK-07: nothing left to convert, so a running line or an old failure no longer applies. */
+  const settle = () => {
+    failures = 0;
+    retryAtMs = 0;
+    if (status.converting || status.failure) setStatus({ converting: false, failure: null });
   };
 
   const save = async (s: StackState) => {
@@ -118,14 +126,15 @@ export function createStackRunner(deps: {
     if (quiet) s = clampStack(s, bal.sats);
     await save(s);
     if (!quiet && !sorted.pending) again = true; // read the balance again, then convert
-    if (!quiet || holds > 0 || !s.stableOn || !r.usdPerBtc) return;
+    if (!quiet || holds > 0 || !r.usdPerBtc) return;
+    if (!s.stableOn) return settle();
     if (Date.now() < retryAtMs) return;
     if (!minsRead) {
       minToStableSats = (await wallet.conversionMins()).toStableSats;
       minsRead = true;
     }
     const free = convertibleSats({ stableOn: s.stableOn, satsBalance: bal.sats, stackSats: s.stackSats, minSats: minToStableSats });
-    if (free <= 0) return;
+    if (free <= 0) return settle();
     setStatus({ converting: true });
     try {
       await wallet.convertToStable(free, r.usdPerBtc);
@@ -136,7 +145,9 @@ export function createStackRunner(deps: {
       failures += 1;
       retryAtMs = Date.now() + retryDelaySecs(failures) * 1000;
       minsRead = false; // the minimum may have moved
-      setStatus({ converting: false, failure: { error: errorMessage(e), retryAtMs } });
+      const error = errorMessage(e);
+      // STK-07: the first failure in a row keeps "Converting…" until the retry.
+      setStatus(failureShown(failures) ? { converting: false, failure: { error, retryAtMs } } : { converting: true, failure: null });
       if (retryTimer) clearTimeout(retryTimer);
       retryTimer = setTimeout(() => runner.kick(), retryAtMs - Date.now());
     }

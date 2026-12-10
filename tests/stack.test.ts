@@ -10,6 +10,7 @@ import {
   maxQuoteSats,
   monthOf,
   retryDelaySecs,
+  failureShown,
   rollMonth,
   scaleTokens,
   sortIncoming,
@@ -130,6 +131,12 @@ test("NUM-18 retries: 30 s, doubling, at most 1 h", () => {
   assert.equal(retryDelaySecs(1), CONVERSION_RETRY_FIRST_SECS);
   assert.equal(retryDelaySecs(2), CONVERSION_RETRY_FIRST_SECS * 2);
   assert.equal(retryDelaySecs(20), CONVERSION_RETRY_MAX_SECS);
+});
+
+test("STK-07 the first failure in a row is quiet, the second shows", () => {
+  assert.equal(failureShown(1), false);
+  assert.equal(failureShown(2), true);
+  assert.equal(failureShown(5), true);
 });
 
 test("STK-09/STK-10 cash-out pays from USD first, then the stack", () => {
