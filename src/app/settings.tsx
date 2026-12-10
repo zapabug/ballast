@@ -4,7 +4,7 @@
 // and the danger zone (STK-12..STK-15).
 import { useCallback, useEffect, useState } from "react";
 import { Linking } from "react-native";
-import { Redirect, router, useFocusEffect } from "expo-router";
+import { Redirect, router, useFocusEffect, usePreventRemove } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import { useWallet } from "@/state/WalletContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
@@ -19,6 +19,7 @@ import { formatEur, satsToEurCents } from "@/pos/convert";
 import { tokenToUsdCents, usdCentsToEurCents } from "@/stable/math";
 import { useEurRate } from "@/rates/useEurRate";
 import { STABLE_DISPLAY_LABEL } from "@/config/numbers";
+import { settingsBack } from "@/ui/backRules";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
 
 const EXIT_DOCS = "https://sdk-doc-spark.breez.technology/guide/recover_funds.html";
@@ -46,6 +47,11 @@ function SettingsInner() {
   const [addrBusy, setAddrBusy] = useState(false);
   const [addrError, setAddrError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  // DES-12: an open danger-zone confirm closes first; while it runs, back waits.
+  const backTo = settingsBack(danger !== null, dangerBusy);
+  usePreventRemove(backTo !== "leave", () => {
+    if (backTo === "close") setDanger(null);
+  });
 
   useFocusEffect(
     useCallback(() => {

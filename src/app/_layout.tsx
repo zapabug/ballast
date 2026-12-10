@@ -1,11 +1,13 @@
 import "@/polyfills"; // first: crypto.getRandomValues on Android
 import { useEffect, useState } from "react";
+import { View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { WalletProvider } from "@/state/WalletContext";
 import { LedgerProvider } from "@/state/LedgerContext";
 import { Header } from "@/ui/Header";
+import { Opening } from "@/ui/Opening";
 import { FONT_FILES } from "@/ui/fonts";
 import { colors } from "@/ui/theme";
 import { finishWipe } from "@/keys/wipe";
@@ -25,13 +27,17 @@ export default function RootLayout() {
     <WalletProvider key={epoch} onReset={() => setEpoch((n) => n + 1)}>
       <LedgerProvider>
         <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            title: "Ballast",
-            header: ({ navigation, back }) => <Header canGoBack={!!back} onBack={() => navigation.goBack()} />,
-            contentStyle: { backgroundColor: colors.bg },
-          }}
-        />
+        <View style={{ flex: 1, backgroundColor: colors.bg }}>
+          <Stack
+            screenOptions={{
+              title: "Ballast",
+              header: ({ navigation, back }) => <Header canGoBack={!!back} onBack={() => navigation.goBack()} />,
+              contentStyle: { backgroundColor: colors.bg },
+            }}
+          />
+          {/* DES-08: over the first screen, once per start. */}
+          <Opening />
+        </View>
       </LedgerProvider>
     </WalletProvider>
   );

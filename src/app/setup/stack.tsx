@@ -34,7 +34,12 @@ export default function MonthlyStackScreen() {
 
   if (guard) return <Redirect href={guard} />;
 
-  const done = () => (fromSettings ? router.back() : router.replace("/pos"));
+  // DES-12: after setup the setup screens are gone, so the POS is the bottom screen (no back arrow).
+  const done = () => {
+    if (fromSettings) return router.back();
+    if (router.canDismiss()) router.dismissAll();
+    router.replace("/pos");
+  };
   const cents = parseEurCents(text ?? "");
 
   const save = async () => {

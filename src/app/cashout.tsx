@@ -2,9 +2,11 @@
 // Paste → amount (EUR or sats, or All less the NUM-16 reserve) → confirm with fee and stable conversion → send → record + batch.
 // feat-stack: USD first (STK-09); when the USD isn't enough, all of it becomes sats first and the
 // rest comes from the stack, with a warning (STK-10). Conversions are held from Continue to the result.
+// feat-design-pass: back goes one step (DES-12), Paste (DES-17), and the Sent animation (DES-10).
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { Redirect } from "expo-router";
+import { Redirect, usePreventRemove } from "expo-router";
+import * as Clipboard from "expo-clipboard";
 import * as Crypto from "expo-crypto";
 import { useWallet } from "@/state/WalletContext";
 import { useLedger } from "@/state/LedgerContext";
@@ -23,6 +25,8 @@ import { useReadyGuard } from "@/ui/useReadyWallet";
 import { convertAllToSatsWhenLeavesFree, sendWhenLeavesFree } from "@/wallet/leaves";
 import { AdminGate } from "@/ui/AdminGate";
 import { useConversionHold } from "@/ui/useConversionHold";
+import { SentView } from "@/ui/PaymentMotion";
+import { cashoutBack, type CashoutStep } from "@/ui/backRules";
 import { Big, Body, Button, ErrorText, Field, Screen, Title, errorMessage, usePalette } from "@/ui/kit";
 
 type Payable = Exclude<SendTarget, { kind: "unsupported" }>;
@@ -56,6 +60,25 @@ function CashOutInner() {
   const [nameToSave, setNameToSave] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // DES-12: back (gesture, button or arrow) goes one step; while a payment runs, nothing.
+  const step: CashoutStep = result ? "result" : prepared ? "confirm" : both ? "both" : target ? "amount" : "target";
+  const backTo = cashoutBack(step, busy);
+  usePreventRemove(backTo !== "leave", () => {
+    if (backTo === "amount") {
+      unhold();
+      setPrepared(null);
+      setBoth(null);
+      setPreConvertedUsd(0);
+      setError(null);
+    } else if (backTo === "target") {
+      setTarget(null);
+      setSavedName(undefined);
+      setAmountText("");
+      setAll(false);
+      setError(null);
+    }
+  });
 
   useEffect(() => {
     void readSavedTargets().then(setSaved);
@@ -102,13 +125,8 @@ function CashOutInner() {
     const rec = cashouts.find((x) => x.cashout_id === result.cashoutId);
     const isAddress = prepared?.target.kind === "lnurl";
     const alreadySaved = saved.some((s) => s.input === input.trim());
-    return (
-      <Screen>
-        <Title>{rec?.status === "sent" ? "Cash-out sent" : rec?.status === "failed" ? "Cash-out failed" : "Cash-out pending"}</Title>
-        {rec ? <Big>{`€${formatEur(rec.amount_eur_cents)}`}</Big> : null}
-        {rec ? <Body tone="muted">{`${rec.amount_sats.toLocaleString("en")} sats to ${rec.target_label}`}</Body> : null}
-        {rec?.status === "failed" ? <ErrorText error={rec.error} /> : null}
-        {rec?.status === "sent" ? <Body>Your offramp converts it and sends EUR to your bank.</Body> : null}
+    const saveAndDone = (
+      <>
         {isAddress && !alreadySaved && rec?.status !== "failed" ? (
           <View style={{ gap: 8 }}>
             <Field label="Save this address as (optional)" value={nameToSave} onChangeText={setNameToSave} />
@@ -121,6 +139,25 @@ function CashOutInner() {
           </View>
         ) : null}
         <Button label="Done" onPress={reset} />
+      </>
+    );
+    if (rec?.status === "sent") {
+      return (
+        <Screen>
+          <SentView amount={`€${formatEur(rec.amount_eur_cents)}`} detail={`${rec.amount_sats.toLocaleString("en")} sats to ${rec.target_label}`}>
+            <Body tone="muted">Your offramp converts it and sends EUR to your bank.</Body>
+            {saveAndDone}
+          </SentView>
+        </Screen>
+      );
+    }
+    return (
+      <Screen>
+        <Title>{rec?.status === "failed" ? "Cash-out failed" : "Cash-out pending"}</Title>
+        {rec ? <Big>{`€${formatEur(rec.amount_eur_cents)}`}</Big> : null}
+        {rec ? <Body tone="muted">{`${rec.amount_sats.toLocaleString("en")} sats to ${rec.target_label}`}</Body> : null}
+        {rec?.status === "failed" ? <ErrorText error={rec.error} /> : null}
+        {saveAndDone}
       </Screen>
     );
   }
@@ -326,6 +363,14 @@ function CashOutInner() {
       <Title>Cash out</Title>
       <Body tone="muted">Get a Lightning invoice or Lightning address from your own exchange or offramp account, and paste it here.</Body>
       <Field label="Lightning invoice or address" value={input} onChangeText={setInput} autoCapitalize="none" autoCorrect={false} multiline />
+      <Button
+        kind="plain"
+        label="Paste"
+        onPress={async () => {
+          const text = (await Clipboard.getStringAsync()).trim();
+          if (text) setInput(text);
+        }}
+      />
       <ErrorText error={error} />
       <Button label="Continue" busy={busy} disabled={!input.trim()} onPress={() => choose(input)} />
       {saved.length ? <Title>Saved</Title> : null}

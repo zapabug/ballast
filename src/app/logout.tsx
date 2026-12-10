@@ -1,7 +1,7 @@
 // STK-15 Log out: a warning, the KEY-03 check of 3 random words, the CSV export, then a red
 // confirm that deletes everything Ballast keeps on this device. The words are never shown here.
 import { useMemo, useState } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect, router, usePreventRemove } from "expo-router";
 import { useWallet } from "@/state/WalletContext";
 import { useLedger } from "@/state/LedgerContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
@@ -11,6 +11,7 @@ import { cashoutsCsv, fullRange, salesCsv } from "@/ledger/csv";
 import { deliverFiles } from "@/ledger/download";
 import { isoInZone } from "@/ledger/time";
 import { BACKUP_WORD_COUNT } from "@/config/numbers";
+import { logoutBack } from "@/ui/backRules";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
 
 type Step = "warn" | "check" | "csv" | "confirm";
@@ -25,6 +26,14 @@ function LogoutInner() {
   const [exported, setExported] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // DES-12: back goes to the step before; while deleting, nothing.
+  const backTo = logoutBack(step, busy && step === "confirm");
+  usePreventRemove(backTo !== "leave", () => {
+    if (backTo !== "stay" && backTo !== "leave") {
+      setError(null);
+      setStep(backTo);
+    }
+  });
   if (guard) return <Redirect href={guard} />;
 
   const cancel = () => (router.canGoBack() ? router.back() : router.replace("/settings"));
