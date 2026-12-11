@@ -2,7 +2,7 @@
 
 ## 0.2.0 — 2026-12-11
 
-- **Português (Portugal).** A phone in Portuguese gets Ballast in European Portuguese: Cobrar,
+- **Português (Portugal).** A phone in Portuguese gets Ballast in European Portuguese: Receber,
   Saldos, Levantar, Transações, Definições, with amounts as `12,50 €` and dates as `11/12/2026`.
   Any other language gets English, as before. The 12 backup words stay the standard English ones.
 - Screen readers call the till's gear "Balances", the screen it opens.

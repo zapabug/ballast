@@ -90,9 +90,9 @@ for (const title of ["Novo PIN para este dispositivo", "Introduza o PIN outra ve
 }
 await visible(ptPage.getByText("Quanto quer guardar em bitcoin todos os meses?")).waitFor();
 await visible(ptPage.getByRole("button", { name: "Guardar" })).click();
-await visible(ptPage.getByRole("button", { name: "Cobrar" })).waitFor();
+await visible(ptPage.getByRole("button", { name: "Receber" })).waitFor();
 for (const k of ["0", "5"]) await visible(ptPage.getByRole("button", { name: k, exact: true })).click();
 await visible(ptPage.getByText("0,05 €", { exact: true })).waitFor();
 await visible(ptPage.getByText("O valor mínimo é 0,10 €.")).waitFor();
-console.log("ok  PT-01/PT-04: a Portuguese browser gets Cobrar and 0,05 €; the smallest-charge note in Portuguese");
+console.log("ok  PT-01/PT-04: a Portuguese browser gets Receber and 0,05 €; the smallest-charge note in Portuguese");
 await browser.close();

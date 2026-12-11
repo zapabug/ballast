@@ -8,7 +8,7 @@ first merchants are in Madeira, so a Portuguese phone should get a Portuguese ti
 zapa's answers (2026-12-11):
 - **every** Portuguese phone (Portugal, Brazil, Angola…) gets the Portugal text;
 - the merchant is addressed **formally**;
-- the terms in PT-05 are right, with History as **Transações**;
+- the terms in PT-05 are right, with History as **Transações** and Collect as **Receber**;
 - the release goes to his phone first, and to Zapstore once he has checked it.
 
 ## Behaviour
@@ -39,11 +39,11 @@ zapa's answers (2026-12-11):
   `1,234,567 sats`). Typing accepts `12,50` and `12.50` in both languages, as now.
 - **PT-05 The words.** European Portuguese (`ecrã`, `telemóvel`, `definições`), not Brazilian.
   The merchant is addressed formally, the way Portuguese banks' and shops' software does
-  (`Introduza o preço`, `Toque em Cobrar`). The main terms:
+  (`Introduza o preço`, `Toque em Receber`). The main terms:
 
   | English | Português |
   |---|---|
-  | Collect | Cobrar |
+  | Collect | Receber *(zapa: "instead of cobrar receber")* |
   | New sale | Nova venda |
   | Balances | Saldos |
   | Withdraw | Levantar |
@@ -72,7 +72,7 @@ zapa's answers (2026-12-11):
 
 ## Verify (zapa, on the phone)
 
-1. With the phone in Português (Portugal), open Ballast: the till says **Cobrar**, amounts read
+1. With the phone in Português (Portugal), open Ballast: the till says **Receber**, amounts read
    `12,50 €`, and Definições, Saldos, Levantar and Transações are all in Portuguese.
 2. Read every screen once for wording that sounds wrong or Brazilian.
 3. Switch the phone to English and open Ballast again: it is in English.

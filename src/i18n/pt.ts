@@ -33,8 +33,8 @@ export const pt: Messages = {
     satsUnit: "sats",
   },
   pos: {
-    collect: "Cobrar",
-    collectAmount: (amount) => `Cobrar ${amount}`,
+    collect: "Receber", // zapa 2026-12-11: "instead of cobrar receber"
+    collectAmount: (amount) => `Receber ${amount}`,
     description: "Descrição",
     balances: "Saldos",
     noRate: (detail) => `Sem cotação atual${detail ? ` (${detail})` : ""}. Toque para tentar de novo.`,

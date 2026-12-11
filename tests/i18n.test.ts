@@ -31,7 +31,7 @@ test("PT-01 any Portuguese first language gives Portuguese; anything else Englis
 test("PT-01 English until the language is set", () => {
   assert.equal(getLang(), "en");
   assert.equal(t().pos.collect, "Collect");
-  assert.equal(inLang("pt", () => t().pos.collect), "Cobrar");
+  assert.equal(inLang("pt", () => t().pos.collect), "Receber");
 });
 
 /** Every key of en is in pt with the same kind of value, and no Portuguese text is empty. */
@@ -52,7 +52,7 @@ test("PT-02 Portuguese has every English text, none empty", () => {
 });
 
 test("PT-05 the agreed terms", () => {
-  assert.equal(pt.pos.collect, "Cobrar");
+  assert.equal(pt.pos.collect, "Receber"); // zapa: "instead of cobrar receber"
   assert.equal(pt.pos.newSale, "Nova venda");
   assert.equal(pt.home.title, "Saldos");
   assert.equal(pt.home.withdraw, "Levantar");
@@ -100,7 +100,7 @@ test("PT-04 Portuguese writes 12,50 €, 1 234 sats and 11/12/2026", () => {
     assert.equal(day("2026-12-11"), "11/12/2026");
     assert.equal(dateTime("2026-12-11T17:04:05+00:00"), "11/12/2026 17:04");
     assert.equal(stackLine(11489, undefined), `Reserva: 11${NB}489 sats`);
-    assert.equal(t().pos.collectAmount(eur(1250)), `Cobrar 12,50${NB}€`);
+    assert.equal(t().pos.collectAmount(eur(1250)), `Receber 12,50${NB}€`);
     assert.equal(t().home.today(1, eur(500)), `Hoje: 1 venda paga, 5,00${NB}€`);
     assert.equal(t().home.today(3, eur(500)), `Hoje: 3 vendas pagas, 5,00${NB}€`);
   });
