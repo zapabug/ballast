@@ -61,7 +61,7 @@ export const pt: Messages = {
     stableOff: "O saldo estável está desligado: todos os pagamentos ficam em sats.",
     monthKept: (month, target) => `Este mês: ${month} de ${target} guardados em bitcoin.`,
     rate: (rate, time) => `Cotação ${rate} €/BTC, ${time}`,
-    convertingAbove: `A converter os sats acima da reserva para ${USD}…`,
+    convertingAbove: `A converter os sats acima do bitcoin acumulado para ${USD}…`,
     conversionFailed: (error, retrySecs) =>
       `A conversão falhou: ${error}${retrySecs !== null ? ` (nova tentativa dentro de ${retrySecs} s)` : ""}`,
     autoAt: (amount, address) => `Levantamento automático ao chegar a ${amount}, para ${address}`,
@@ -73,7 +73,8 @@ export const pt: Messages = {
     withdraw: "Levantar",
     history: "Transações",
     settings: "Definições",
-    stack: (sats, eur) => (eur ? `Reserva: ${sats} ≈ ${eur}` : `Reserva: ${sats}`),
+    // zapa 2026-12-11: the stack is "bitcoin acumulado"; "reserva mensal" is only the monthly target.
+    stack: (sats, eur) => (eur ? `Bitcoin acumulado: ${sats} ≈ ${eur}` : `Bitcoin acumulado: ${sats}`),
   },
   cashout: {
     title: "Levantar",
@@ -92,7 +93,7 @@ export const pt: Messages = {
     notEnoughTitle: `${USD} insuficiente`,
     notEnoughBody: (usd, eurOf, stack) =>
       `O seu saldo em ${USD} (${usd}${eurOf}) não chega. O Ballast converte-o todo em sats primeiro e depois paga o resto com ${
-        stack ? `a sua reserva (cerca de ${stack})` : "os seus sats"
+        stack ? `o seu bitcoin acumulado (cerca de ${stack})` : "os seus sats"
       }.`,
     cancelNote: `Se cancelar depois disto, os sats a mais voltam a ${USD} na próxima conversão, que tem uma taxa de conversão.`,
     finishing: "A terminar o último pagamento…",
@@ -102,7 +103,7 @@ export const pt: Messages = {
     networkFee: (fee, eur) => `Taxa de rede: ${fee} (≈ ${eur})`,
     fromStable: (usd, sats) => `Do seu saldo em ${USD}: ${usd} convertidos em cerca de ${sats}`,
     conversionFee: (usd) => `Taxa de conversão: ${usd}. Os sats finais podem variar ligeiramente com o preço.`,
-    usesStack: (sats) => `Usa ${sats} da sua reserva.`,
+    usesStack: (sats) => `Usa ${sats} do seu bitcoin acumulado.`,
     noConversion: "Sem conversão: pago com o seu saldo em bitcoin.",
     preConverted: (usd) => `${usd} foram convertidos em sats para isto.`,
     send: "Enviar",
@@ -140,7 +141,7 @@ export const pt: Messages = {
   settings: {
     money: "Dinheiro",
     stable: "Saldo estável",
-    stableOn: `Ligado: quando a reserva deste mês estiver completa, os pagamentos entram em ${USD}.`,
+    stableOn: `Ligado: quando a reserva mensal estiver completa, os pagamentos entram em ${USD}.`,
     stableOff: `Desligado: todos os pagamentos ficam em sats. O seu ${USD} continua em ${USD}.`,
     monthlyStack: (target, month) =>
       `Reserva mensal em bitcoin: ${target} todos os meses. Este mês, até agora: ${month}.`,
@@ -176,7 +177,7 @@ export const pt: Messages = {
     toSatsBody: (usd, eurOf) =>
       `Todo o seu ${USD} (${usd}${eurOf}) passa a sats. Os novos pagamentos ficam em sats até voltar a ligar o saldo estável.`,
     convertAllToSats: `Converter todo o ${USD} em sats`,
-    toStableBody: (sats, eurOf) => `Todos os seus sats (${sats}${eurOf}), incluindo a reserva, passam a ${USD}.`,
+    toStableBody: (sats, eurOf) => `Todos os seus sats (${sats}${eurOf}), incluindo o bitcoin acumulado, passam a ${USD}.`,
     convertAllToStable: `Converter todos os sats em ${USD}`,
     logOut: "Sair",
     tooSmall: (minimum) => `Valor demasiado pequeno para converter: o mínimo é ${minimum}.`,
@@ -277,7 +278,7 @@ export const pt: Messages = {
     enterAmount: "Introduza um valor.",
     noAmountInvoice: "Esta fatura não tem valor; introduza um.",
     noQuote: "A Breez não deu cotação para a conversão.",
-    quoteTooBig: "A cotação da conversão precisa de mais sats do que os que estão acima da reserva. Nova tentativa mais tarde.",
+    quoteTooBig: "A cotação da conversão precisa de mais sats do que os que estão acima do bitcoin acumulado. Nova tentativa mais tarde.",
     noUsd: "Não há USD para converter.",
   },
 };

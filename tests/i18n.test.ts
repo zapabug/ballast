@@ -99,7 +99,7 @@ test("PT-04 Portuguese writes 12,50 €, 1 234 sats and 11/12/2026", () => {
     assert.equal(sats(1234567), `1${NB}234${NB}567 sats`);
     assert.equal(day("2026-12-11"), "11/12/2026");
     assert.equal(dateTime("2026-12-11T17:04:05+00:00"), "11/12/2026 17:04");
-    assert.equal(stackLine(11489, undefined), `Reserva: 11${NB}489 sats`);
+    assert.equal(stackLine(11489, undefined), `Bitcoin acumulado: 11${NB}489 sats`); // zapa
     assert.equal(t().pos.collectAmount(eur(1250)), `Receber 12,50${NB}€`);
     assert.equal(t().home.today(1, eur(500)), `Hoje: 1 venda paga, 5,00${NB}€`);
     assert.equal(t().home.today(3, eur(500)), `Hoje: 3 vendas pagas, 5,00${NB}€`);

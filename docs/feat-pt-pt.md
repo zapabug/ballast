@@ -52,6 +52,7 @@ zapa's answers (2026-12-11):
   | Settings | Definições |
   | Backup words / the 12 words | Palavras de recuperação / as 12 palavras |
   | Monthly stack | Reserva mensal em bitcoin |
+  | Stack (the bitcoin kept) | Bitcoin acumulado *(zapa: "instead of reserva bitcoin acumulado, reserva mensal stays")* |
   | Business name | Nome do negócio |
   | Scan | Ler QR |
   | Paste | Colar |
@@ -60,7 +61,7 @@ zapa's answers (2026-12-11):
   | Danger zone | Zona de perigo |
 
   Other words, from the same rules *(guesses, for zapa to check)*: invoice → **fatura
-  Lightning**; Stable → **Saldo estável**; stack → **reserva**; Log out → **Sair**; exchange or
+  Lightning**; Stable → **Saldo estável**; Log out → **Sair**; exchange or
   offramp → **corretora ou serviço de câmbio**; on-chain stays **on-chain**.
 
 ## Not in this feat
