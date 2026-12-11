@@ -7,6 +7,7 @@ import { PIN_LENGTH } from "@/config/numbers";
 import { isValidPin } from "@/keys/vaultCrypto";
 import { PinEntry } from "@/ui/PinEntry";
 import { ErrorText, Screen, Title, errorMessage } from "@/ui/kit";
+import { t } from "@/i18n";
 
 export default function Unlock() {
   const { unlock } = useWallet();
@@ -28,7 +29,7 @@ export default function Unlock() {
 
   return (
     <Screen>
-      <Title>Unlock</Title>
+      <Title>{t().gate.unlock}</Title>
       <ErrorText error={error} />
       <PinEntry onDone={go} busy={busy} />
     </Screen>

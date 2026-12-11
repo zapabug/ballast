@@ -6,6 +6,7 @@ import QRCode from "react-native-qrcode-svg";
 import * as Clipboard from "expo-clipboard";
 import { Button } from "./kit";
 import { colors } from "./theme";
+import { t } from "@/i18n";
 
 export function qrPayload(bolt11: string): string {
   return `lightning:${bolt11}`.toUpperCase();
@@ -30,7 +31,7 @@ export function InvoiceQr({ bolt11 }: { bolt11: string }) {
       </View>
       <Button
         kind="plain"
-        label={copied ? "Copied" : "Copy invoice"}
+        label={copied ? t().common.copied : t().pos.copyInvoice}
         onPress={async () => {
           await Clipboard.setStringAsync(bolt11);
           setCopied(true);

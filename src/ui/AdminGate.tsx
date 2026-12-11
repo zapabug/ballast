@@ -7,6 +7,7 @@ import { PIN_LENGTH } from "@/config/numbers";
 import { isValidPin } from "@/keys/vaultCrypto";
 import { Body, ErrorText, Screen, Title, errorMessage } from "./kit";
 import { PinEntry } from "./PinEntry";
+import { t } from "@/i18n";
 
 export function AdminGate({ children }: { children: ReactNode }) {
   const { adminUnlocked, verifyAdminPin } = useWallet();
@@ -20,7 +21,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     setBusy(true);
     setError(null);
     try {
-      if (!(await verifyAdminPin(pin))) setError("Wrong PIN");
+      if (!(await verifyAdminPin(pin))) setError(t().errors.wrongPin);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -30,8 +31,8 @@ export function AdminGate({ children }: { children: ReactNode }) {
 
   return (
     <Screen>
-      <Title>Enter PIN</Title>
-      <Body tone="muted">The wallet behind this screen needs your PIN.</Body>
+      <Title>{t().gate.enterPin}</Title>
+      <Body tone="muted">{t().gate.needsPin}</Body>
       <ErrorText error={error} />
       <PinEntry onDone={submit} busy={busy} />
     </Screen>

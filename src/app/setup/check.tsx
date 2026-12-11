@@ -6,8 +6,10 @@ import { checkBackupAnswers, pickCheckPositions } from "@/keys/backupCheck";
 import { BACKUP_WORD_COUNT } from "@/config/numbers";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
 import { NoScreenshots } from "@/ui/NoScreenshots";
+import { t } from "@/i18n";
 
 export default function Check() {
+  const m = t();
   const { pendingMnemonic, confirmBackup } = useWallet();
   const positions = useMemo(() => pickCheckPositions(BACKUP_WORD_COUNT), []);
   const [answers, setAnswers] = useState<Record<number, string>>({});
@@ -36,20 +38,20 @@ export default function Check() {
   return (
     <Screen>
       <NoScreenshots />
-      <Title>Check your backup</Title>
-      <Body>Type these words from your list.</Body>
+      <Title>{m.setup.checkTitle}</Title>
+      <Body>{m.setup.checkBody}</Body>
       {positions.map((p) => (
         <Field
           key={p}
-          label={`Word ${p + 1}`}
+          label={m.common.word(p + 1)}
           value={answers[p] ?? ""}
-          onChangeText={(t) => setAnswers((a) => ({ ...a, [p]: t }))}
+          onChangeText={(v) => setAnswers((a) => ({ ...a, [p]: v }))}
           autoCapitalize="none"
           autoCorrect={false}
         />
       ))}
       <ErrorText error={error} />
-      <Button label="Check" onPress={submit} disabled={positions.some((p) => !(answers[p] ?? "").trim())} busy={busy} />
+      <Button label={m.common.check} onPress={submit} disabled={positions.some((p) => !(answers[p] ?? "").trim())} busy={busy} />
     </Screen>
   );
 }

@@ -2,6 +2,7 @@
 // for PIN-08: a web vault sealed before PIN-05, which asks for its PIN once and migrates itself.
 // PIN-01: the seed opens with no PIN, so a wallet starts straight into the POS; the PIN is the
 // admin gate (PIN-03). The seed is held in memory only as long as it's needed.
+import { t } from "@/i18n";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createWallet } from "@/wallet/breez";
 import type { Balances, WalletAdapter, WalletEvent } from "@/wallet/adapter";
@@ -173,17 +174,17 @@ export function WalletProvider({ children, onReset }: { children: ReactNode; onR
       return release;
     },
     async updateStack(patch) {
-      if (!runner.current) throw new Error("Connect to change this.");
+      if (!runner.current) throw new Error(t().common.connectToChange);
       await runner.current.update(patch);
       runner.current.kick();
     },
     async convertAllToSats() {
-      if (!runner.current) throw new Error("Connect to convert.");
+      if (!runner.current) throw new Error(t().errors.connectToConvert);
       await runner.current.convertAllToSats();
       await refreshBalances();
     },
     async convertAllToStable() {
-      if (!runner.current) throw new Error("Connect to convert.");
+      if (!runner.current) throw new Error(t().errors.connectToConvert);
       await runner.current.convertAllToStable();
       runner.current.kick();
     },
@@ -223,14 +224,14 @@ export function WalletProvider({ children, onReset }: { children: ReactNode; onR
     },
     async confirmBackup() {
       const words = pendingMnemonic;
-      if (!words) throw new Error("No words to confirm.");
+      if (!words) throw new Error(t().errors.noWordsToConfirm);
       await setStage("ready");
       setPendingMnemonic(null);
       setStageState("ready");
       await connectWith(words);
     },
     async restore(input, pin) {
-      if (!isValidMnemonic(input)) throw new Error("Those words aren't a valid 12-word backup.");
+      if (!isValidMnemonic(input)) throw new Error(t().errors.invalidBackup);
       const words = normalizeMnemonic(input);
       await storeSeed(words, pin);
       await setStage("ready"); // BEH-01: typing the words proves the backup
@@ -251,7 +252,7 @@ export function WalletProvider({ children, onReset }: { children: ReactNode; onR
     },
     async revealWords() {
       const words = await openSeed();
-      if (!(await confirmDeviceUnlock())) throw new Error("Device unlock is needed to show the words.");
+      if (!(await confirmDeviceUnlock())) throw new Error(t().errors.deviceUnlock);
       return words;
     },
     adminUnlocked,

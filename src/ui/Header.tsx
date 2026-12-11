@@ -7,6 +7,7 @@ import Svg, { Path } from "react-native-svg";
 import { Wordmark } from "./Wordmark";
 import { BusinessName } from "./BusinessName";
 import { colors } from "./theme";
+import { t } from "@/i18n";
 
 export function Header({ canGoBack, onBack }: { canGoBack: boolean; onBack: () => void }) {
   const insets = useSafeAreaInsets();
@@ -15,7 +16,7 @@ export function Header({ canGoBack, onBack }: { canGoBack: boolean; onBack: () =
       <View style={styles.row}>
         <View style={styles.side}>
           {canGoBack ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={styles.back}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t().common.back} onPress={onBack} hitSlop={8} style={styles.back}>
               <Svg width={24} height={24} viewBox="0 0 24 24">
                 <Path d="M15 5 L8 12 L15 19" stroke={colors.fg} strokeWidth={2.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
               </Svg>

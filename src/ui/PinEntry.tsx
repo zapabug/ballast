@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { PIN_LENGTH } from "@/config/numbers";
 import { Keypad } from "./Keypad";
 import { colors } from "./theme";
+import { t } from "@/i18n";
 
 export function PinEntry({ onDone, busy = false, length = PIN_LENGTH }: { onDone: (pin: string) => Promise<void> | void; busy?: boolean; length?: number }) {
   const [pin, setPin] = useState("");
@@ -21,7 +22,7 @@ export function PinEntry({ onDone, busy = false, length = PIN_LENGTH }: { onDone
   };
   return (
     <View style={styles.wrap}>
-      <View style={styles.dots} accessibilityLabel={`${pin.length} of ${length} digits`}>
+      <View style={styles.dots} accessibilityLabel={t().gate.pinDigits(pin.length, length)}>
         {Array.from({ length }, (_, i) => (
           <View key={i} style={[styles.dot, i < pin.length ? styles.filled : null]} />
         ))}

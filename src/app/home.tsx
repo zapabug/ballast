@@ -12,10 +12,12 @@ import { useLedger } from "@/state/LedgerContext";
 import { useEurRate } from "@/rates/useEurRate";
 import { dayTotal } from "@/ledger/rules";
 import { isoInZone, dayOf } from "@/ledger/time";
-import { formatEur, satsToEurCents } from "@/pos/convert";
+import { satsToEurCents } from "@/pos/convert";
+import { t } from "@/i18n";
+import * as fmt from "@/i18n/format";
 import { tokenToUsdCents, usdCentsToEurCents } from "@/stable/math";
 import type { ConversionState } from "@/wallet/adapter";
-import { CONVERSION_STATUS_LOOKBACK, STABLE_DISPLAY_LABEL } from "@/config/numbers";
+import { CONVERSION_STATUS_LOOKBACK } from "@/config/numbers";
 import { useNow } from "@/ui/useNow";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { AdminGate } from "@/ui/AdminGate";
@@ -23,16 +25,9 @@ import { useAutoWithdraw } from "@/state/AutoWithdrawContext";
 import { shortAddress } from "@/autowithdraw/rules";
 import { Big, Body, Button, ErrorText, Screen, Title } from "@/ui/kit";
 
-const CONVERSION_TEXT: Record<ConversionState, string> = {
-  pending: "Converting to dollars…",
-  completed: "Converted to dollars",
-  failed: "Conversion failed",
-  refundNeeded: "Conversion failed; a refund is needed",
-  refunded: "Conversion failed; refunded",
-};
-
 function HomeView() {
   const guard = useReadyGuard();
+  const m = t();
   const { wallet, connected, connectError, balances, reconnect, stack, stackStatus, subscribe } = useWallet();
   const { sales } = useLedger();
   const { rate } = useEurRate();
@@ -66,52 +61,52 @@ function HomeView() {
 
   return (
     <Screen>
-      <Title>Balances</Title>
+      <Title>{m.home.title}</Title>
       {connected && balances ? (
         <>
-          <Big>{`${STABLE_DISPLAY_LABEL} ${formatEur(usdCents)}`}</Big>
-          {rate?.usdPerBtc ? <Body tone="muted">{`≈ €${formatEur(usdCentsToEurCents(usdCents, rate.eurPerBtc, rate.usdPerBtc))}`}</Body> : null}
+          <Big>{fmt.usd(usdCents)}</Big>
+          {rate?.usdPerBtc ? <Body tone="muted">{`≈ ${fmt.eur(usdCentsToEurCents(usdCents, rate.eurPerBtc, rate.usdPerBtc))}`}</Body> : null}
           {/* The sats line only when it isn't the same as the stack (zapa: no line twice). */}
           {stackSats === null || balances.sats !== stackSats ? (
-            <Body>{`${balances.sats.toLocaleString("en")} sats${rate ? ` ≈ €${formatEur(satsToEurCents(balances.sats, rate.eurPerBtc))}` : ""}`}</Body>
+            <Body>{`${fmt.sats(balances.sats)}${rate ? ` ≈ ${fmt.eur(satsToEurCents(balances.sats, rate.eurPerBtc))}` : ""}`}</Body>
           ) : null}
           {stack && stackSats !== null ? (
             <>
               {/* zapa: the stack gets a honey pot (Unicode has no piggy bank). */}
               <Body>{`🍯 ${stackLine(stackSats, rate?.eurPerBtc)}`}</Body>
               {!stack.stableOn ? (
-                <Body tone="muted">Stable is off: every payment stays sats.</Body>
+                <Body tone="muted">{m.home.stableOff}</Body>
               ) : stack.targetEurCents > 0 ? (
-                <Body tone="muted">{`This month €${formatEur(stack.monthEurCents)} of €${formatEur(stack.targetEurCents)} kept as bitcoin.`}</Body>
+                <Body tone="muted">{m.home.monthKept(fmt.eur(stack.monthEurCents), fmt.eur(stack.targetEurCents))}</Body>
               ) : null}
             </>
           ) : null}
-          {rate ? <Body tone="muted">{`Rate ${rate.eurPerBtc.toLocaleString("en")} €/BTC, ${timeOfDay(rate.fetchedAtMs)}`}</Body> : null}
-          {lastConversion ? <Body tone={lastConversion === "completed" ? "good" : lastConversion === "pending" ? "muted" : "bad"}>{CONVERSION_TEXT[lastConversion]}</Body> : null}
-          {stackStatus.converting ? <Body tone="muted">{`Converting sats above the stack to ${STABLE_DISPLAY_LABEL}…`}</Body> : null}
-          {failure ? <ErrorText error={`Conversion failed: ${failure.error}${retryIn !== null ? ` (next try in ${retryIn} s)` : ""}`} /> : null}
+          {rate ? <Body tone="muted">{m.home.rate(fmt.num(rate.eurPerBtc), timeOfDay(rate.fetchedAtMs))}</Body> : null}
+          {lastConversion ? <Body tone={lastConversion === "completed" ? "good" : lastConversion === "pending" ? "muted" : "bad"}>{m.home.conversion[lastConversion]}</Body> : null}
+          {stackStatus.converting ? <Body tone="muted">{m.home.convertingAbove}</Body> : null}
+          {failure ? <ErrorText error={m.home.conversionFailed(failure.error, retryIn)} /> : null}
           {/* feat-auto-withdraw AW-09 */}
-          {auto.setting?.on ? <Body tone="muted">{`Auto-withdraw at €${formatEur(auto.setting.thresholdEurCents)} to ${shortAddress(auto.setting.address)}`}</Body> : null}
+          {auto.setting?.on ? <Body tone="muted">{m.home.autoAt(fmt.eur(auto.setting.thresholdEurCents), shortAddress(auto.setting.address))}</Body> : null}
           {auto.setting?.on && auto.status.kind === "waiting-fee" ? (
-            <Body tone="warn">{`Auto-withdraw is waiting: the network fee is ${auto.status.feeSats.toLocaleString("en")} sats (${auto.status.percent}%).`}</Body>
+            <Body tone="warn">{m.home.autoWaiting(fmt.sats(auto.status.feeSats), fmt.num(auto.status.percent))}</Body>
           ) : null}
-          {auto.status.kind === "sending" ? <Body tone="muted">{`Sending ${auto.status.sats.toLocaleString("en")} sats on-chain…`}</Body> : null}
-          {auto.status.kind === "sent" ? <Body tone="good">{`Sent ${auto.status.sats.toLocaleString("en")} sats on-chain at ${timeOfDay(auto.status.atMs)}`}</Body> : null}
-          {auto.setting?.on && auto.status.kind === "failed" ? <ErrorText error={`Auto-withdraw failed: ${auto.status.error}`} /> : null}
+          {auto.status.kind === "sending" ? <Body tone="muted">{m.home.autoSending(fmt.sats(auto.status.sats))}</Body> : null}
+          {auto.status.kind === "sent" ? <Body tone="good">{m.home.autoSent(fmt.sats(auto.status.sats), timeOfDay(auto.status.atMs))}</Body> : null}
+          {auto.setting?.on && auto.status.kind === "failed" ? <ErrorText error={m.home.autoFailed(auto.status.error)} /> : null}
           <ErrorText error={balances.syncError} />
         </>
       ) : connectError ? (
         <>
-          <ErrorText error={`Can't connect: ${connectError}`} />
-          <Button kind="plain" label="Try again" onPress={reconnect} />
+          <ErrorText error={m.common.cantConnect(connectError)} />
+          <Button kind="plain" label={m.common.tryAgain} onPress={reconnect} />
         </>
       ) : (
-        <Body tone="muted">Connecting…</Body>
+        <Body tone="muted">{m.common.connecting}</Body>
       )}
-      <Body>{`Today: ${today.count} paid sale${today.count === 1 ? "" : "s"}, €${formatEur(today.eurCents)}`}</Body>
-      <Button label="Withdraw" onPress={() => router.push("/cashout")} disabled={!connected} />
-      <Button kind="plain" label="History" onPress={() => router.push("/ledger")} />
-      <Button kind="plain" label="Settings" onPress={() => router.push("/settings")} />
+      <Body>{m.home.today(today.count, fmt.eur(today.eurCents))}</Body>
+      <Button label={m.home.withdraw} onPress={() => router.push("/cashout")} disabled={!connected} />
+      <Button kind="plain" label={m.home.history} onPress={() => router.push("/ledger")} />
+      <Button kind="plain" label={m.home.settings} onPress={() => router.push("/settings")} />
     </Screen>
   );
 }

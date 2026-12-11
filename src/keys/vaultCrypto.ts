@@ -1,5 +1,6 @@
 // KEY-02 (web): the seed is encrypted with a key derived from the merchant's PIN.
 // PBKDF2-SHA256 (PIN_KDF_ITERATIONS) → AES-GCM 256. Uses WebCrypto, so it runs in browsers and Node.
+import { t } from "../i18n/index.ts";
 import { PIN_KDF_ITERATIONS } from "../config/numbers.ts";
 
 export interface SealedSecret {
@@ -47,7 +48,7 @@ export async function sealSecret(secret: string, pin: string, iterations = PIN_K
 
 export class WrongPinError extends Error {
   constructor() {
-    super("Wrong PIN");
+    super(t().errors.wrongPin);
   }
 }
 

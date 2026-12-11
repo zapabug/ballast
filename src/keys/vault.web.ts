@@ -1,6 +1,7 @@
 // KEY-02 (web) + PIN-05: the seed lives only in this browser, sealed with a device key kept
 // beside it; the PIN is a sealed verifier for the admin gate (PIN-03), not a lock on opening.
 import { openSecret, sealSecret, type SealedSecret } from "./vaultCrypto.ts";
+import { t } from "../i18n/index.ts";
 
 type WalletStage = "none" | "backup-pending" | "ready";
 
@@ -13,7 +14,7 @@ const PIN_OK = "ballast-pin-ok";
 /** PIN-08: a vault sealed with the PIN before this change; openSeed(pin) migrates it. */
 export class NeedsPinError extends Error {
   constructor() {
-    super("This wallet still needs its PIN once.");
+    super(t().errors.needsPinOnce);
   }
 }
 
@@ -40,7 +41,7 @@ export async function storeSeed(mnemonic: string, pin: string): Promise<void> {
 
 export async function openSeed(pin?: string): Promise<string> {
   const raw = localStorage.getItem(VAULT_KEY);
-  if (!raw) throw new Error("No wallet on this device.");
+  if (!raw) throw new Error(t().errors.noWallet);
   const sealed = JSON.parse(raw) as SealedSecret;
   const deviceKey = localStorage.getItem(DEVICE_KEY);
   if (deviceKey) return openSecret(sealed, deviceKey);

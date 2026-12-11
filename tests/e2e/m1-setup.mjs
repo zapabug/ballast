@@ -85,7 +85,7 @@ await passStack(page);
 console.log("ok  STK-03: setup asks for the monthly stack, prefilled €0");
 await page.getByRole("button", { name: "Collect" }).filter({ visible: true }).waitFor();
 console.log("ok  M1-EC3: create → backup check → ready (lands on the POS)");
-await page.getByRole("button", { name: "Wallet" }).filter({ visible: true }).click();
+await page.getByRole("button", { name: "Balances" }).filter({ visible: true }).click();
 // PIN-03/PIN-04: the balance is behind the gate; a wrong PIN keeps it closed.
 await page.getByText("Enter PIN").filter({ visible: true }).waitFor();
 await typePin(page, "000000");
@@ -121,7 +121,7 @@ await page.getByRole("button", { name: "Collect", exact: true }).filter({ visibl
 console.log("ok  PIN-01: reload opens straight into the POS with no PIN");
 
 // PIN-03 / PIN-07 / STB-07: settings sits behind the gate, and so do the backup words.
-await page.getByRole("button", { name: "Wallet" }).filter({ visible: true }).click();
+await page.getByRole("button", { name: "Balances" }).filter({ visible: true }).click();
 await typePin(page, PIN);
 await page.getByRole("button", { name: "Settings" }).filter({ visible: true }).click();
 await page.getByText("Held as USDB, a dollar token issued by Brale. Swaps run through Flashnet.").filter({ visible: true }).waitFor();

@@ -8,8 +8,10 @@ import { isValidPin } from "@/keys/vaultCrypto";
 import { useSetupGuard } from "@/ui/useReadyWallet";
 import { PinEntry } from "@/ui/PinEntry";
 import { Body, ErrorText, Screen, Title, errorMessage } from "@/ui/kit";
+import { t } from "@/i18n";
 
 export default function Create() {
+  const m = t();
   const { create } = useWallet();
   const [first, setFirst] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -23,7 +25,7 @@ export default function Create() {
   const again = async (pin: string) => {
     if (pin !== first) {
       setFirst(null);
-      setError("The PINs don't match. Choose your PIN again.");
+      setError(m.setup.pinMismatch);
       return;
     }
     if (!isValidPin(pin, PIN_LENGTH)) return;
@@ -43,8 +45,8 @@ export default function Create() {
 
   return (
     <Screen>
-      <Title>{first === null ? "Choose a PIN" : "Enter your PIN again"}</Title>
-      <Body>{`The PIN (${PIN_LENGTH} digits) locks the wallet on this device. It is not a backup: only your 12 words are.`}</Body>
+      <Title>{first === null ? m.setup.choosePin : m.setup.pinAgain}</Title>
+      <Body>{m.setup.pinBody(PIN_LENGTH)}</Body>
       <ErrorText error={error} />
       {first === null ? (
         <PinEntry

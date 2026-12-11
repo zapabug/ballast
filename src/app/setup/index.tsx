@@ -4,6 +4,7 @@ import { Redirect, router } from "expo-router";
 import { keySkipped, resolveApiKey } from "@/settings/breezKey";
 import { useSetupGuard } from "@/ui/useReadyWallet";
 import { Body, Button, Screen, Title } from "@/ui/kit";
+import { t } from "@/i18n";
 
 export default function SetupStart() {
   const guard = useSetupGuard();
@@ -19,10 +20,10 @@ export default function SetupStart() {
 
   return (
     <Screen>
-      <Title>Set up your wallet</Title>
-      <Body>Your wallet lives on this device. No account, no email.</Body>
-      <Button label="Create wallet" onPress={() => router.push("/setup/create")} />
-      <Button kind="plain" label="Restore from 12 words" onPress={() => router.push("/setup/restore")} />
+      <Title>{t().setup.startTitle}</Title>
+      <Body>{t().setup.startBody}</Body>
+      <Button label={t().setup.create} onPress={() => router.push("/setup/create")} />
+      <Button kind="plain" label={t().setup.restore} onPress={() => router.push("/setup/restore")} />
     </Screen>
   );
 }

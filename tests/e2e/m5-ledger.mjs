@@ -34,7 +34,7 @@ await passKeyScreen(page);
 await restoreWallet(page, phrase, PIN);
 // STK-03: the monthly stack screen (prefilled €0); Save lands on the POS.
 await v(page.getByRole("button", { name: "Save" })).click();
-await v(page.getByRole("button", { name: "Wallet" })).click();
+await v(page.getByRole("button", { name: "Balances" })).click();
 // PIN-03: the ledger sits behind the gate; one PIN opens it for the session.
 await typePin(page, PIN);
 await v(page.getByRole("button", { name: "History" })).click(); // DES-28: Ledger reads History

@@ -5,6 +5,7 @@ import { Modal, StyleSheet, View } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Body, Button } from "./kit";
 import { colors } from "./theme";
+import { t } from "@/i18n";
 
 export function ScanButton({ onScan, onError, disabled }: { onScan: (text: string) => void; onError: (message: string) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -13,7 +14,7 @@ export function ScanButton({ onScan, onError, disabled }: { onScan: (text: strin
   const start = async () => {
     const p = permission?.granted ? permission : await requestPermission();
     if (!p.granted) {
-      onError("Ballast can't use the camera. Allow it in the browser, or paste instead.");
+      onError(t().scan.noCamera);
       return;
     }
     setDone(false);
@@ -21,11 +22,11 @@ export function ScanButton({ onScan, onError, disabled }: { onScan: (text: strin
   };
   return (
     <>
-      <Button kind="plain" label="Scan" disabled={disabled} onPress={() => void start()} />
+      <Button kind="plain" label={t().common.scan} disabled={disabled} onPress={() => void start()} />
       {open ? (
         <Modal transparent animationType="fade" onRequestClose={() => setOpen(false)}>
           <View style={styles.cover}>
-            <Body tone="muted">Hold the QR code in the frame.</Body>
+            <Body tone="muted">{t().scan.holdQr}</Body>
             <CameraView
               style={styles.camera}
               facing="back"
@@ -38,7 +39,7 @@ export function ScanButton({ onScan, onError, disabled }: { onScan: (text: strin
                 onScan(r.data.trim());
               }}
             />
-            <Button kind="plain" label="Cancel" onPress={() => setOpen(false)} />
+            <Button kind="plain" label={t().common.cancel} onPress={() => setOpen(false)} />
           </View>
         </Modal>
       ) : null}

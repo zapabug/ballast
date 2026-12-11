@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { CameraView } from "expo-camera";
 import { errorMessage } from "@/errors";
 import { Button } from "./kit";
+import { t } from "@/i18n";
 
 export function ScanButton({ onScan, onError, disabled }: { onScan: (text: string) => void; onError: (message: string) => void; disabled?: boolean }) {
   // The scanner's event is app-wide: only a scan this button started counts.
@@ -23,7 +24,7 @@ export function ScanButton({ onScan, onError, disabled }: { onScan: (text: strin
   return (
     <Button
       kind="plain"
-      label="Scan"
+      label={t().common.scan}
       disabled={disabled}
       onPress={async () => {
         armed.current = true;
@@ -31,7 +32,7 @@ export function ScanButton({ onScan, onError, disabled }: { onScan: (text: strin
           await CameraView.launchScanner({ barcodeTypes: ["qr"] });
         } catch (e) {
           armed.current = false;
-          onError(`Can't open the scanner: ${errorMessage(e)}`);
+          onError(t().scan.cantOpen(errorMessage(e)));
         }
       }}
     />

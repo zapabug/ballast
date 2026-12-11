@@ -9,6 +9,7 @@ import { onSavedAddress, readSavedAddress } from "@/settings/lightningAddress";
 import { COPIED_FEEDBACK_MS } from "@/config/numbers";
 import { businessName } from "./businessName";
 import { colors, fonts } from "./theme";
+import { t } from "@/i18n";
 
 function useSavedAddress(): string | null {
   const [address, setAddress] = useState<string | null>(null);
@@ -30,15 +31,15 @@ export function BusinessName({ variant = "inline" }: { variant?: "inline" | "h3"
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
-    const t = setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
+    return () => clearTimeout(timer);
   }, [copied]);
   const name = businessName(address);
   if (!address || !name) return null;
   return (
     <Pressable
       accessibilityRole={variant === "h3" ? "header" : "button"}
-      accessibilityLabel={`${name}. Copies ${address}`}
+      accessibilityLabel={t().businessName.copies(name, address)}
       hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
       onPress={async () => {
         await Clipboard.setStringAsync(address);
@@ -47,7 +48,7 @@ export function BusinessName({ variant = "inline" }: { variant?: "inline" | "h3"
       style={({ pressed }) => [styles.tap, variant === "h3" ? styles.tapH3 : null, pressed ? { opacity: 0.7 } : null]}
     >
       <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.text, variant === "h3" ? styles.h3 : null, copied ? styles.copied : null]}>
-        {copied ? "Copied ✓" : name}
+        {copied ? t().businessName.copied : name}
       </Text>
     </Pressable>
   );

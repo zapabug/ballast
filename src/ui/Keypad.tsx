@@ -6,6 +6,7 @@ import Svg, { Path } from "react-native-svg";
 import { KEYPAD_MAX_DIGITS, KEY_TICK_MS } from "@/config/numbers";
 import { fonts, till } from "./theme";
 import { useReduceMotion } from "./motion";
+import { t } from "@/i18n";
 
 const ROWS = [
   ["1", "2", "3"],
@@ -73,7 +74,7 @@ export function Keypad({
       {ROWS.map((row) => (
         <View key={row[0]} style={[styles.row, fill ? styles.fill : null]}>
           {row.map((k) => (
-            <DomeKey key={k} label={k} fill={fill} fn={k === "C" || k === "⌫"} accessibilityLabel={k === "⌫" ? "Delete" : k === "C" ? "Clear" : k} onPress={() => press(k)} />
+            <DomeKey key={k} label={k} fill={fill} fn={k === "C" || k === "⌫"} accessibilityLabel={k === "⌫" ? t().pos.keyDelete : k === "C" ? t().pos.keyClear : k} onPress={() => press(k)} />
           ))}
         </View>
       ))}

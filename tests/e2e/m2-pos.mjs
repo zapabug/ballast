@@ -71,4 +71,28 @@ if (await charge.isDisabled()) {
 // POS-10: the POS shows no balance.
 assert.ok(!/\bBalance\b/.test(body) && !/\bsats\b.*balance/i.test(body));
 console.log("ok  POS-10: no balance on the POS");
+
+// feat-pt-pt PT-01/PT-04: a browser in Portuguese gets the Portuguese till, with 12,50 € amounts.
+const ptPage = await (await browser.newContext({ locale: "pt-PT" })).newPage();
+await ptPage.goto(base);
+const ptKey = visible(ptPage.getByText("Chave da API da Breez", { exact: true }));
+const ptStart = visible(ptPage.getByText("Configure a sua carteira", { exact: true }));
+await ptKey.or(ptStart).first().waitFor();
+assert.equal(await ptPage.evaluate(() => document.documentElement.lang), "pt-PT");
+if (await ptKey.isVisible()) await visible(ptPage.getByRole("button", { name: "Adicionar mais tarde" })).click();
+await ptPage.getByRole("button", { name: "Recuperar com 12 palavras" }).click();
+await ptPage.locator("textarea").fill(generateMnemonic(wordlist, 128));
+await visible(ptPage.getByRole("button", { name: "Seguinte" })).click();
+for (const title of ["Novo PIN para este dispositivo", "Introduza o PIN outra vez"]) {
+  await visible(ptPage.getByText(title)).waitFor();
+  await visible(ptPage.getByLabel(/^\d+ de \d+ dígitos$/)).first().waitFor();
+  for (const d of PIN) await visible(ptPage.getByRole("button", { name: d, exact: true })).first().click();
+}
+await visible(ptPage.getByText("Quanto quer guardar em bitcoin todos os meses?")).waitFor();
+await visible(ptPage.getByRole("button", { name: "Guardar" })).click();
+await visible(ptPage.getByRole("button", { name: "Cobrar" })).waitFor();
+for (const k of ["0", "5"]) await visible(ptPage.getByRole("button", { name: k, exact: true })).click();
+await visible(ptPage.getByText("0,05 €", { exact: true })).waitFor();
+await visible(ptPage.getByText("O valor mínimo é 0,10 €.")).waitFor();
+console.log("ok  PT-01/PT-04: a Portuguese browser gets Cobrar and 0,05 €; the smallest-charge note in Portuguese");
 await browser.close();

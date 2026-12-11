@@ -1,5 +1,6 @@
 // Breez SDK (Spark) adapter for Android, on the React Native (uniffi) binding. Same WalletAdapter as
 // web (ARC-03); this file maps the binding's tagged unions and bigints to the adapter's types.
+import { num, t } from "@/i18n";
 import {
   connect as breezConnect,
   defaultConfig,
@@ -163,7 +164,7 @@ export function createWallet(): WalletAdapter {
     if (decimals !== null) return decimals;
     const { tokensMetadata } = await need().getTokensMetadata({ tokenIdentifiers: [token()] });
     const m = tokensMetadata[0];
-    if (!m) throw new Error("Breez has no details for the stable token.");
+    if (!m) throw new Error(t().errors.noStableDetails);
     decimals = m.decimals;
     return decimals;
   };
@@ -241,9 +242,9 @@ export function createWallet(): WalletAdapter {
       // STK-09: paying from USD asks the SDK to convert what the payment needs; sats are left alone.
       const conversionOptions = from === "stable" ? toSats() : undefined;
       if (target.kind === "lnurl") {
-        if (!amountSats) throw new Error("Enter an amount.");
+        if (!amountSats) throw new Error(t().errors.enterAmount);
         if (amountSats < target.minSats || amountSats > target.maxSats) {
-          throw new Error(`This address takes ${target.minSats.toLocaleString("en")} to ${target.maxSats.toLocaleString("en")} sats.`);
+          throw new Error(t().cashout.addressRange(num(target.minSats), num(target.maxSats)));
         }
         const prepared = await need().prepareLnurlPay({
           amount: BigInt(amountSats),
@@ -266,7 +267,7 @@ export function createWallet(): WalletAdapter {
         return out;
       }
       if (target.kind !== "bolt11") throw new Error(`Can't pay a ${target.type}`);
-      if (target.amountSats === undefined && !amountSats) throw new Error("This invoice has no amount; enter one.");
+      if (target.amountSats === undefined && !amountSats) throw new Error(t().errors.noAmountInvoice);
       const prepared = await need().prepareSendPayment({
         paymentRequest: PaymentRequest.Input.new({ input: target.bolt11 }),
         amount: target.amountSats === undefined ? BigInt(amountSats as number) : undefined,
@@ -389,7 +390,7 @@ export function createWallet(): WalletAdapter {
           feePolicy: undefined,
         });
         const est = prepared.conversionEstimate;
-        if (!est) throw new Error("Breez gave no conversion quote.");
+        if (!est) throw new Error(t().errors.noQuote);
         const satsIn = Number(est.amountIn); // FromBitcoin: the sats the conversion takes
         if (satsIn <= allowed) {
           await s.sendPayment({ prepareResponse: prepared, options: undefined, idempotencyKey: undefined });
@@ -397,13 +398,13 @@ export function createWallet(): WalletAdapter {
         }
         tokens = scaleTokens(tokens, satsIn, allowed);
       }
-      throw new Error("The conversion quote needs more sats than are above the stack. Trying again later.");
+      throw new Error(t().errors.quoteTooBig);
     },
 
     async convertAllToSats() {
       const s = need();
       const held = (await s.getInfo({ ensureSynced: false })).tokenBalances.get(token())?.balance ?? 0n;
-      if (held <= 0n) throw new Error("There is no USD to convert.");
+      if (held <= 0n) throw new Error(t().errors.noUsd);
       const prepared = await s.prepareSendPayment({
         paymentRequest: PaymentRequest.Input.new({ input: await sparkAddress() }),
         amount: held,

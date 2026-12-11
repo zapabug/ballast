@@ -14,11 +14,13 @@ import { BACKUP_WORD_COUNT } from "@/config/numbers";
 import { logoutBack } from "@/ui/backRules";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
 import { NoScreenshots } from "@/ui/NoScreenshots";
+import { t } from "@/i18n";
 
 type Step = "warn" | "check" | "csv" | "confirm";
 
 function LogoutInner() {
   const guard = useReadyGuard();
+  const m = t();
   const { checkBackup, logout } = useWallet();
   const { sales, cashouts } = useLedger();
   const positions = useMemo(() => pickCheckPositions(BACKUP_WORD_COUNT), []);
@@ -42,11 +44,11 @@ function LogoutInner() {
   if (step === "warn") {
     return (
       <Screen>
-        <Title tone="bad">Log out</Title>
-        <Body>Log out removes this wallet from this device: the 12 words, the PIN, the sales history, every setting, and Breez’s wallet data here.</Body>
-        <Body tone="bad">Your money stays with your 12 words. Without them it is gone for good.</Body>
-        <Button kind="dangerPlain" label="I have my 12 words" onPress={() => setStep("check")} />
-        <Button kind="plain" label="Cancel" onPress={cancel} />
+        <Title tone="bad">{m.logout.title}</Title>
+        <Body>{m.logout.warnBody}</Body>
+        <Body tone="bad">{m.logout.warnBad}</Body>
+        <Button kind="dangerPlain" label={m.logout.haveWords} onPress={() => setStep("check")} />
+        <Button kind="plain" label={m.common.cancel} onPress={cancel} />
       </Screen>
     );
   }
@@ -57,7 +59,7 @@ function LogoutInner() {
       setError(null);
       try {
         if (await checkBackup(answers)) setStep("csv");
-        else setError("Those words don't match. Write down your backup words first (Settings > Backup words).");
+        else setError(m.logout.mismatch);
       } catch (e) {
         setError(errorMessage(e));
       } finally {
@@ -67,21 +69,21 @@ function LogoutInner() {
     return (
       <Screen>
         <NoScreenshots />
-        <Title>Check your backup</Title>
-        <Body>Type these words from your list.</Body>
+        <Title>{m.setup.checkTitle}</Title>
+        <Body>{m.setup.checkBody}</Body>
         {positions.map((p) => (
           <Field
             key={p}
-            label={`Word ${p + 1}`}
+            label={m.common.word(p + 1)}
             value={answers[p] ?? ""}
-            onChangeText={(t) => setAnswers((a) => ({ ...a, [p]: t }))}
+            onChangeText={(v) => setAnswers((a) => ({ ...a, [p]: v }))}
             autoCapitalize="none"
             autoCorrect={false}
           />
         ))}
         <ErrorText error={error} />
-        <Button label="Check" onPress={check} busy={busy} disabled={positions.some((p) => !(answers[p] ?? "").trim())} />
-        <Button kind="plain" label="Cancel" onPress={cancel} />
+        <Button label={m.common.check} onPress={check} busy={busy} disabled={positions.some((p) => !(answers[p] ?? "").trim())} />
+        <Button kind="plain" label={m.common.cancel} onPress={cancel} />
       </Screen>
     );
   }
@@ -99,24 +101,24 @@ function LogoutInner() {
     };
     return (
       <Screen>
-        <Title>Keep your sales</Title>
-        <Body>The sales history is deleted with the wallet. Export it first for your accountant.</Body>
-        <Button kind={exported ? "plain" : "primary"} label={exported ? "Exported" : "Export CSV"} onPress={exportAll} />
+        <Title>{m.logout.keepSales}</Title>
+        <Body>{m.logout.keepBody}</Body>
+        <Button kind={exported ? "plain" : "primary"} label={exported ? m.logout.exported : m.common.exportCsv} onPress={exportAll} />
         <ErrorText error={error} />
-        <Button kind="plain" label={exported ? "Continue" : "Skip"} onPress={() => setStep("confirm")} />
-        <Button kind="plain" label="Cancel" onPress={cancel} />
+        <Button kind="plain" label={exported ? m.common.continue : m.logout.skip} onPress={() => setStep("confirm")} />
+        <Button kind="plain" label={m.common.cancel} onPress={cancel} />
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <Title tone="bad">Log out and delete</Title>
-      <Body tone="bad">Everything Ballast keeps on this device is deleted now. To get the money back, restore from your 12 words.</Body>
+      <Title tone="bad">{m.logout.deleteTitle}</Title>
+      <Body tone="bad">{m.logout.deleteBody}</Body>
       <ErrorText error={error} />
       <Button
         kind="danger"
-        label="Log out and delete"
+        label={m.logout.deleteTitle}
         busy={busy}
         onPress={async () => {
           setBusy(true);
@@ -130,7 +132,7 @@ function LogoutInner() {
           }
         }}
       />
-      <Button kind="plain" label="Cancel" onPress={cancel} disabled={busy} />
+      <Button kind="plain" label={m.common.cancel} onPress={cancel} disabled={busy} />
     </Screen>
   );
 }

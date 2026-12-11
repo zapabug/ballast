@@ -1,5 +1,6 @@
 // The merchant's Breez API key, a per-device setting (feat-first-run FR-03..FR-07, ARC-09).
 // Not a secret, but never logged and never written to the CSV (LED-08).
+import { t } from "@/i18n";
 import { BREEZ_API_KEY } from "@/config/env";
 import { cleanApiKey, pickApiKey, type ApiKeySource } from "./apiKey";
 import { readSetting, writeSetting } from "./store";
@@ -17,7 +18,7 @@ export async function resolveApiKey(): Promise<{ key: string; source: ApiKeySour
 
 export async function saveApiKey(input: string): Promise<void> {
   const key = cleanApiKey(input);
-  if (!key) throw new Error("Paste your Breez API key first.");
+  if (!key) throw new Error(t().errors.pasteKeyFirst);
   await writeSetting(KEY, key);
 }
 

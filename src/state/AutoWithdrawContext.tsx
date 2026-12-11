@@ -12,6 +12,7 @@ import { satsToEurCents } from "@/pos/convert";
 import { retryDelaySecs } from "@/stack/rules";
 import { payWhenLeavesFree } from "@/wallet/leaves";
 import { errorMessage } from "@/errors";
+import { t } from "@/i18n";
 
 export type AutoWithdrawStatus =
   | { kind: "idle" }
@@ -101,7 +102,7 @@ export function AutoWithdrawProvider({ children }: { children: ReactNode }) {
           // AW-06: the record holds Breez's payment id, so a send still pending settles from its event.
           await startCashout({ ...record, payment_hash: payment.id, fee_sats: feeSats });
           await settleCashout(cashoutId, { status: payment.status, feeSats });
-          if (payment.status === "failed") throw new Error("The on-chain send failed.");
+          if (payment.status === "failed") throw new Error(t().errors.onchainFailed);
         } catch (e) {
           await settleCashout(cashoutId, { status: "failed", error: errorMessage(e) });
           throw e;

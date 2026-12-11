@@ -9,6 +9,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { PAYMENT_ANIMATION_MAX_MS } from "@/config/numbers";
 import { colors, fonts } from "./theme";
 import { useReduceMotion } from "./motion";
+import { t } from "@/i18n";
 
 const native = Platform.OS !== "web";
 const T = PAYMENT_ANIMATION_MAX_MS;
@@ -64,7 +65,7 @@ export function PaidView({ amount, detail, children }: { amount: string; detail?
         </Animated.View>
       </View>
       <Animated.View style={[styles.words, wordStyle]}>
-        <Text style={[styles.title, { color: colors.good }]}>Paid</Text>
+        <Text style={[styles.title, { color: colors.good }]}>{t().pos.paid}</Text>
         <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
           {amount}
         </Text>
@@ -119,7 +120,7 @@ export function SentView({ amount, detail, children }: { amount: string; detail?
         </Animated.View>
       </View>
       <Animated.View style={[styles.words, settleStyle]}>
-        <Text style={[styles.title, { color: colors.good }]}>Sent</Text>
+        <Text style={[styles.title, { color: colors.good }]}>{t().cashout.sent}</Text>
         <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
           {amount}
         </Text>

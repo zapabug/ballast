@@ -10,10 +10,12 @@ import { isValidMnemonic } from "@/keys/mnemonic";
 import { PinEntry } from "@/ui/PinEntry";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
 import { NoScreenshots } from "@/ui/NoScreenshots";
+import { t } from "@/i18n";
 
 type Step = "words" | "pin" | "again";
 
 export default function Restore() {
+  const m = t();
   const { restore } = useWallet();
   const [words, setWords] = useState("");
   const [step, setStep] = useState<Step>("words");
@@ -29,7 +31,7 @@ export default function Restore() {
   const again = async (pin: string) => {
     if (pin !== first) {
       setStep("pin");
-      setError("The PINs don't match. Choose your PIN again.");
+      setError(m.setup.pinMismatch);
       return;
     }
     if (!isValidPin(pin, PIN_LENGTH)) return;
@@ -50,18 +52,18 @@ export default function Restore() {
     return (
       <Screen>
         <NoScreenshots />
-        <Title>Restore from 12 words</Title>
-        <Field label="Your 12 words, separated by spaces" value={words} onChangeText={setWords} autoCapitalize="none" autoCorrect={false} multiline secureTextEntry={false} />
-        {words.trim() && !isValidMnemonic(words) ? <Body tone="muted">Not a valid 12-word backup yet.</Body> : null}
-        <Button label="Next" onPress={() => setStep("pin")} disabled={!isValidMnemonic(words)} />
+        <Title>{m.setup.restoreTitle}</Title>
+        <Field label={m.setup.restoreLabel} value={words} onChangeText={setWords} autoCapitalize="none" autoCorrect={false} multiline secureTextEntry={false} />
+        {words.trim() && !isValidMnemonic(words) ? <Body tone="muted">{m.setup.notValidYet}</Body> : null}
+        <Button label={m.common.next} onPress={() => setStep("pin")} disabled={!isValidMnemonic(words)} />
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <Title>{step === "pin" ? "New PIN for this device" : "Enter your PIN again"}</Title>
-      <Body tone="muted">{`${PIN_LENGTH} digits. It locks the wallet on this device.`}</Body>
+      <Title>{step === "pin" ? m.setup.newPin : m.setup.pinAgain}</Title>
+      <Body tone="muted">{m.setup.pinShort(PIN_LENGTH)}</Body>
       <ErrorText error={error} />
       {step === "pin" ? (
         <PinEntry

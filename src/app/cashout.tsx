@@ -12,14 +12,16 @@ import { useWallet } from "@/state/WalletContext";
 import { useLedger } from "@/state/LedgerContext";
 import { useEurRate } from "@/rates/useEurRate";
 import { rateIsFresh } from "@/rates/fresh";
-import { eurCentsToSats, formatEur, satsToEurCents } from "@/pos/convert";
+import { eurCentsToSats, satsToEurCents } from "@/pos/convert";
+import { t as text } from "@/i18n";
+import * as fmt from "@/i18n/format";
 import { tokenToUsdCents } from "@/stable/math";
 import { allAmountSats, parseEurCents, parseSats, sendingCashout, targetLabel, type AmountUnit } from "@/cashout/rules";
 import { readSavedTargets, saveTarget, type SavedTarget } from "@/cashout/targets";
 import { readSetting, writeSetting } from "@/settings/store";
 import { cashoutSource, stackUsed, usdCentsToSats } from "@/stack/rules";
 import type { PaySource, PreparedSend, SendTarget, WalletPayment } from "@/wallet/adapter";
-import { CASHOUT_ALL_RESERVE_PERCENT, STABLE_DISPLAY_LABEL } from "@/config/numbers";
+import { CASHOUT_ALL_RESERVE_PERCENT } from "@/config/numbers";
 import { useNow } from "@/ui/useNow";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { convertAllToSatsWhenLeavesFree, sendWhenLeavesFree } from "@/wallet/leaves";
@@ -37,6 +39,7 @@ const UNIT_KEY = "cashout-unit";
 
 function CashOutInner() {
   const guard = useReadyGuard();
+  const m = text();
   const { wallet, balances, refreshBalances, stack } = useWallet();
   const { hold, unhold } = useConversionHold(); // STK-06/STK-17
   const { startCashout, settleCashout, cashouts } = useLedger();
@@ -130,23 +133,23 @@ function CashOutInner() {
       <>
         {isAddress && !alreadySaved && rec?.status !== "failed" ? (
           <View style={{ gap: 8 }}>
-            <Field label="Save this address as (optional)" value={nameToSave} onChangeText={setNameToSave} />
+            <Field label={m.cashout.saveAs} value={nameToSave} onChangeText={setNameToSave} />
             <Button
               kind="plain"
-              label="Save address"
+              label={m.cashout.saveAddress}
               disabled={!nameToSave.trim()}
               onPress={async () => setSaved(await saveTarget({ name: nameToSave, input }))}
             />
           </View>
         ) : null}
-        <Button label="Done" onPress={reset} />
+        <Button label={m.common.done} onPress={reset} />
       </>
     );
     if (rec?.status === "sent") {
       return (
         <Screen>
-          <SentView amount={`€${formatEur(rec.amount_eur_cents)}`} detail={`${rec.amount_sats.toLocaleString("en")} sats to ${rec.target_label}`}>
-            <Body tone="muted">Your offramp converts it and sends EUR to your bank.</Body>
+          <SentView amount={fmt.eur(rec.amount_eur_cents)} detail={m.cashout.toTarget(fmt.sats(rec.amount_sats), rec.target_label)}>
+            <Body tone="muted">{m.cashout.offrampNote}</Body>
             {saveAndDone}
           </SentView>
         </Screen>
@@ -154,9 +157,9 @@ function CashOutInner() {
     }
     return (
       <Screen>
-        <Title>{rec?.status === "failed" ? "Withdrawal failed" : "Withdrawal pending"}</Title>
-        {rec ? <Big>{`€${formatEur(rec.amount_eur_cents)}`}</Big> : null}
-        {rec ? <Body tone="muted">{`${rec.amount_sats.toLocaleString("en")} sats to ${rec.target_label}`}</Body> : null}
+        <Title>{rec?.status === "failed" ? m.cashout.failedTitle : m.cashout.pendingTitle}</Title>
+        {rec ? <Big>{fmt.eur(rec.amount_eur_cents)}</Big> : null}
+        {rec ? <Body tone="muted">{m.cashout.toTarget(fmt.sats(rec.amount_sats), rec.target_label)}</Body> : null}
         {rec?.status === "failed" ? <ErrorText error={rec.error} /> : null}
         {saveAndDone}
       </Screen>
@@ -207,32 +210,32 @@ function CashOutInner() {
       });
     return (
       <Screen>
-        <Title>Confirm withdrawal</Title>
-        <Big>{`€${formatEur(satsToEurCents(prepared.amountSats, rate.eurPerBtc))}`}</Big>
-        <Body>{`${prepared.amountSats.toLocaleString("en")} sats to ${pt.kind === "lnurl" ? pt.display : targetLabel({ kind: "bolt11", bolt11: pt.bolt11 }, savedName)}`}</Body>
-        <Body>{`Network fee: ${prepared.feeSats.toLocaleString("en")} sats (≈ €${formatEur(satsToEurCents(prepared.feeSats, rate.eurPerBtc))})`}</Body>
+        <Title>{m.cashout.confirmTitle}</Title>
+        <Big>{fmt.eur(satsToEurCents(prepared.amountSats, rate.eurPerBtc))}</Big>
+        <Body>{m.cashout.toTarget(fmt.sats(prepared.amountSats), pt.kind === "lnurl" ? pt.display : targetLabel({ kind: "bolt11", bolt11: pt.bolt11 }, savedName))}</Body>
+        <Body>{m.cashout.networkFee(fmt.sats(prepared.feeSats), fmt.eur(satsToEurCents(prepared.feeSats, rate.eurPerBtc)))}</Body>
         {prepared.conversion ? (
           <>
-            <Body>{`From your ${STABLE_DISPLAY_LABEL} balance: ${STABLE_DISPLAY_LABEL} ${formatEur(usdIn)} converted to about ${Number(prepared.conversion.satsOut).toLocaleString("en")} sats`}</Body>
-            <Body tone="muted">{`Conversion fee: ${STABLE_DISPLAY_LABEL} ${formatEur(convFee)}. The final sats can differ slightly with the price.`}</Body>
+            <Body>{m.cashout.fromStable(fmt.usd(usdIn), fmt.sats(Number(prepared.conversion.satsOut)))}</Body>
+            <Body tone="muted">{m.cashout.conversionFee(fmt.usd(convFee))}</Body>
           </>
         ) : fromStack > 0 ? (
-          <Body tone="warn">{`Uses ${fromStack.toLocaleString("en")} sats from your stack.`}</Body>
+          <Body tone="warn">{m.cashout.usesStack(fmt.sats(fromStack))}</Body>
         ) : (
-          <Body tone="muted">No conversion: paid from your bitcoin balance.</Body>
+          <Body tone="muted">{m.cashout.noConversion}</Body>
         )}
-        {preConvertedUsd > 0 ? <Body tone="muted">{`${STABLE_DISPLAY_LABEL} ${formatEur(preConvertedUsd)} was turned into sats for this.`}</Body> : null}
+        {preConvertedUsd > 0 ? <Body tone="muted">{m.cashout.preConverted(fmt.usd(preConvertedUsd))}</Body> : null}
         <ErrorText error={error} />
-        {waiting ? <Body tone="muted">Finishing the last payment…</Body> : null}
-        <Button label="Send" onPress={send} busy={busy} />
-        <Button kind="plain" label="Cancel" onPress={reset} />
+        {waiting ? <Body tone="muted">{m.cashout.finishing}</Body> : null}
+        <Button label={m.cashout.send} onPress={send} busy={busy} />
+        <Button kind="plain" label={m.common.cancel} onPress={reset} />
       </Screen>
     );
   }
 
   // --- not enough USD (STK-10) ---
   if (both && target) {
-    const eurOfUsd = rate?.usdPerBtc ? ` (≈ €${formatEur(Math.round((both.usdCents * rate.eurPerBtc) / rate.usdPerBtc))})` : "";
+    const eurOfUsd = rate?.usdPerBtc ? ` ≈ ${fmt.eur(Math.round((both.usdCents * rate.eurPerBtc) / rate.usdPerBtc))}` : "";
     const go = () =>
       run(async () => {
         // Conversions are held, so the runner won't turn these back yet. STK-16/STK-17.
@@ -244,17 +247,13 @@ function CashOutInner() {
       });
     return (
       <Screen>
-        <Title>{`Not enough ${STABLE_DISPLAY_LABEL}`}</Title>
-        <Body>
-          {`Your ${STABLE_DISPLAY_LABEL} (${STABLE_DISPLAY_LABEL} ${formatEur(both.usdCents)}${eurOfUsd}) isn't enough. Ballast turns all of it into sats first, then pays the rest from ${
-            both.stackSats > 0 ? `your stack (about ${both.stackSats.toLocaleString("en")} sats)` : "your sats"
-          }.`}
-        </Body>
-        <Body tone="muted">{`If you cancel after this, the extra sats go back to ${STABLE_DISPLAY_LABEL} at the next conversion, which costs a conversion fee.`}</Body>
+        <Title>{m.cashout.notEnoughTitle}</Title>
+        <Body>{m.cashout.notEnoughBody(fmt.usd(both.usdCents), eurOfUsd, both.stackSats > 0 ? fmt.sats(both.stackSats) : null)}</Body>
+        <Body tone="muted">{m.cashout.cancelNote}</Body>
         <ErrorText error={error} />
-        {waiting ? <Body tone="muted">Finishing the last payment…</Body> : null}
-        <Button label={`Turn ${STABLE_DISPLAY_LABEL} into sats and continue`} onPress={go} busy={busy} />
-        <Button kind="plain" label="Cancel" onPress={reset} disabled={busy} />
+        {waiting ? <Body tone="muted">{m.cashout.finishing}</Body> : null}
+        <Button label={m.cashout.turnIntoSats} onPress={go} busy={busy} />
+        <Button kind="plain" label={m.common.cancel} onPress={reset} disabled={busy} />
       </Screen>
     );
   }
@@ -274,28 +273,28 @@ function CashOutInner() {
       setAmountText(""); // CA-02: switching clears what was typed; All stays selected
       void writeSetting(UNIT_KEY, u);
     };
-    const allText = unit === "sats" ? String(allSats) : fresh ? formatEur(satsToEurCents(allSats, rate.eurPerBtc)) : "";
+    const allText = unit === "sats" ? String(allSats) : fresh ? fmt.eurField(satsToEurCents(allSats, rate.eurPerBtc)) : "";
     return (
       <Screen>
-        <Title>Withdraw</Title>
+        <Title>{m.cashout.title}</Title>
         <Body>{target.kind === "lnurl" ? target.display : targetLabel({ kind: "bolt11", bolt11: target.bolt11 }, savedName)}</Body>
         {fixed !== undefined ? (
           <>
-            <Big>{`${fixed.toLocaleString("en")} sats`}</Big>
-            {fresh ? <Body tone="muted">{`≈ €${formatEur(satsToEurCents(fixed, rate.eurPerBtc))}`}</Body> : null}
+            <Big>{fmt.sats(fixed)}</Big>
+            {fresh ? <Body tone="muted">{`≈ ${fmt.eur(satsToEurCents(fixed, rate.eurPerBtc))}`}</Body> : null}
           </>
         ) : (
           <>
             <View style={{ flexDirection: "row", gap: 8 }}>
               <View style={{ flex: 1 }}>
-                <Button kind={unit === "eur" ? "primary" : "plain"} label="EUR" onPress={() => switchUnit("eur")} />
+                <Button kind={unit === "eur" ? "primary" : "plain"} label={m.common.eurUnit} onPress={() => switchUnit("eur")} />
               </View>
               <View style={{ flex: 1 }}>
-                <Button kind={unit === "sats" ? "primary" : "plain"} label="sats" onPress={() => switchUnit("sats")} />
+                <Button kind={unit === "sats" ? "primary" : "plain"} label={m.common.satsUnit} onPress={() => switchUnit("sats")} />
               </View>
             </View>
             <Field
-              label={unit === "eur" ? "Amount (EUR)" : "Amount (sats)"}
+              label={unit === "eur" ? m.cashout.amountEur : m.cashout.amountSats}
               value={all ? allText : amountText}
               onChangeText={(t) => {
                 setAll(false);
@@ -303,20 +302,20 @@ function CashOutInner() {
               }}
               keyboardType={unit === "eur" ? "decimal-pad" : "number-pad"}
             />
-            <Button kind="plain" label="All" onPress={() => setAll(true)} />
-            {all ? <Body tone="muted">{`Keeps about ${CASHOUT_ALL_RESERVE_PERCENT}% back for fees. What isn't used stays in your wallet.`}</Body> : null}
-            {sats > 0 && unit === "eur" ? <Body tone="muted">{`= ${sats.toLocaleString("en")} sats`}</Body> : null}
-            {sats > 0 && unit === "sats" && fresh ? <Body tone="muted">{`≈ €${formatEur(satsToEurCents(sats, rate.eurPerBtc))}`}</Body> : null}
+            <Button kind="plain" label={m.cashout.all} onPress={() => setAll(true)} />
+            {all ? <Body tone="muted">{m.cashout.keepsBack(CASHOUT_ALL_RESERVE_PERCENT)}</Body> : null}
+            {sats > 0 && unit === "eur" ? <Body tone="muted">{`= ${fmt.sats(sats)}`}</Body> : null}
+            {sats > 0 && unit === "sats" && fresh ? <Body tone="muted">{`≈ ${fmt.eur(satsToEurCents(sats, rate.eurPerBtc))}`}</Body> : null}
             {target.kind === "lnurl" ? (
-              <Body tone="muted">{`This address takes ${target.minSats.toLocaleString("en")} to ${target.maxSats.toLocaleString("en")} sats.`}</Body>
+              <Body tone="muted">{m.cashout.addressRange(fmt.num(target.minSats), fmt.num(target.maxSats))}</Body>
             ) : null}
           </>
         )}
-        {!fresh ? <ErrorText error="No current rate" /> : null}
-        {expired ? <ErrorText error="This invoice has expired." /> : null}
+        {!fresh ? <ErrorText error={m.common.noCurrentRate} /> : null}
+        {expired ? <ErrorText error={m.cashout.invoiceExpired} /> : null}
         <ErrorText error={error} />
         <Button
-          label="Continue"
+          label={m.common.continue}
           busy={busy}
           disabled={expired || !fresh || !(sats > 0)}
           onPress={() =>
@@ -345,7 +344,7 @@ function CashOutInner() {
             })
           }
         />
-        <Button kind="plain" label="Cancel" onPress={reset} />
+        <Button kind="plain" label={m.common.cancel} onPress={reset} />
       </Screen>
     );
   }
@@ -355,22 +354,22 @@ function CashOutInner() {
     run(async () => {
       const t = await wallet.parseTarget(text);
       if (t.kind === "unsupported")
-        throw new Error(scanned ? "That code isn't a Lightning invoice or address." : "Paste a Lightning invoice or a Lightning address.");
+        throw new Error(scanned ? m.cashout.notTargetScanned : m.cashout.notTargetPasted);
       setSavedName(name);
       setTarget(t);
     });
 
   return (
     <Screen>
-      <Title>Withdraw</Title>
-      <Body tone="muted">Get a Lightning invoice or Lightning address from your own exchange or offramp account, then paste it or scan its QR code.</Body>
-      <Field label="Lightning invoice or address" value={input} onChangeText={setInput} autoCapitalize="none" autoCorrect={false} multiline />
+      <Title>{m.cashout.title}</Title>
+      <Body tone="muted">{m.cashout.intro}</Body>
+      <Field label={m.cashout.inputLabel} value={input} onChangeText={setInput} autoCapitalize="none" autoCorrect={false} multiline />
       {/* DES-17 Paste and DES-30 Scan, side by side. A scan goes straight on, as Continue does. */}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>
           <Button
             kind="plain"
-            label="Paste"
+            label={m.common.paste}
             onPress={async () => {
               const text = (await Clipboard.getStringAsync()).trim();
               if (text) setInput(text);
@@ -389,8 +388,8 @@ function CashOutInner() {
         </View>
       </View>
       <ErrorText error={error} />
-      <Button label="Continue" busy={busy} disabled={!input.trim()} onPress={() => choose(input)} />
-      {saved.length ? <Title>Saved</Title> : null}
+      <Button label={m.common.continue} busy={busy} disabled={!input.trim()} onPress={() => choose(input)} />
+      {saved.length ? <Title>{m.cashout.saved}</Title> : null}
       {saved.map((s) => (
         <Pressable
           key={s.input}

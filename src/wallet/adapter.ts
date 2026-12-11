@@ -1,5 +1,6 @@
 // ARC-03: every wallet call goes through this interface. Screens never import a Breez package.
 // It grows per milestone: M1 = connect, balances, receive, send; later milestones add stable and LNURL.
+import { t } from "../i18n/index.ts";
 
 export interface ConnectOptions {
   mnemonic: string;
@@ -174,12 +175,12 @@ export interface WalletAdapter {
 
 export class MissingApiKeyError extends Error {
   constructor() {
-    super("This wallet has no Breez API key yet. Add one in Settings."); // FR-08
+    super(t().errors.missingKey); // FR-08
   }
 }
 
 export class NotConnectedError extends Error {
   constructor() {
-    super("Wallet is not connected.");
+    super(t().errors.notConnected);
   }
 }

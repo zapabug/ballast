@@ -1,5 +1,6 @@
 // KEY-02 (Android): the seed lives in Android Keystore-backed secure storage (expo-secure-store).
 // The PIN locks the admin screens (PIN-03); it is checked against a salted hash kept beside the seed.
+import { t } from "@/i18n";
 import * as SecureStore from "expo-secure-store";
 import * as Crypto from "expo-crypto";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -40,7 +41,7 @@ export async function storeSeed(mnemonic: string, pin: string): Promise<void> {
 /** PIN-01: the seed opens with no PIN; the Keystore still requires the device to be unlocked. */
 export async function openSeed(): Promise<string> {
   const seed = await SecureStore.getItemAsync(SEED_KEY, OPTS);
-  if (!seed) throw new Error("No wallet on this device.");
+  if (!seed) throw new Error(t().errors.noWallet);
   return seed;
 }
 
@@ -67,6 +68,6 @@ export async function requestPersistentStorage(): Promise<boolean> {
 export async function confirmDeviceUnlock(): Promise<boolean> {
   // No biometrics and no screen lock on this phone: the PIN is the only check left.
   if ((await LocalAuthentication.getEnrolledLevelAsync()) === LocalAuthentication.SecurityLevel.NONE) return true;
-  const res = await LocalAuthentication.authenticateAsync({ promptMessage: "Show backup words", disableDeviceFallback: false });
+  const res = await LocalAuthentication.authenticateAsync({ promptMessage: t().settings.showWords, disableDeviceFallback: false });
   return res.success;
 }

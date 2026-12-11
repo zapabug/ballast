@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useWallet } from "@/state/WalletContext";
 import { Body, Button, Screen, Title, usePalette } from "@/ui/kit";
 import { NoScreenshots } from "@/ui/NoScreenshots";
+import { t } from "@/i18n";
 
 export default function Words() {
   const { pendingMnemonic, stage } = useWallet();
@@ -14,14 +15,14 @@ export default function Words() {
   return (
     <Screen>
       <NoScreenshots />
-      <Title>Write down your 12 words</Title>
-      <Body tone="warn">These words are the only way back to your money if this device is lost or this browser is cleared. Nobody, including us, can recover them.</Body>
+      <Title>{t().setup.wordsTitle}</Title>
+      <Body tone="warn">{t().setup.wordsWarn}</Body>
       <View style={styles.grid}>
         {words.map((w, i) => (
           <Text key={i} style={[styles.word, { color: c.fg, borderColor: c.line }]}>{`${i + 1}. ${w}`}</Text>
         ))}
       </View>
-      <Button label="I wrote them down" onPress={() => router.push("/setup/check")} />
+      <Button label={t().setup.wroteThem} onPress={() => router.push("/setup/check")} />
     </Screen>
   );
 }

@@ -12,7 +12,9 @@ import { useLedger } from "@/state/LedgerContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { useEurRate } from "@/rates/useEurRate";
 import { rateIsFresh } from "@/rates/fresh";
-import { eurCentsToSats, formatEur, keypadToCents } from "@/pos/convert";
+import { eurCentsToSats, keypadToCents } from "@/pos/convert";
+import { t } from "@/i18n";
+import * as fmt from "@/i18n/format";
 import { LABEL_MAX_CHARS, MIN_CHARGE_EUR_CENTS, PAID_VIBRATION_MS } from "@/config/numbers";
 import { Till, type StatusTone } from "@/ui/Till";
 import { PaidView } from "@/ui/PaymentMotion";
@@ -35,6 +37,7 @@ export default function Pos() {
   const [error, setError] = useState<string | null>(null);
   const bleed = useFullBleed();
   const insets = useSafeAreaInsets();
+  const m = t(); // after the hooks, so the compiler keeps their memoization
 
   const sale = open ? sales.find((s) => s.sale_id === open.saleId) : undefined;
   const view: PosView = !open || !sale ? "keypad" : sale.status === "invoiced" ? "invoice" : "done";
@@ -79,7 +82,7 @@ export default function Pos() {
     try {
       // POS-03: use a rate no older than NUM-04; refresh first if it has gone stale.
       const r = rateIsFresh(rate, now) ? rate : await refresh(); // refresh() returns a just-fetched rate
-      if (!r) throw new Error("No current rate");
+      if (!r) throw new Error(m.common.noCurrentRate);
       const sats = eurCentsToSats(cents, r.eurPerBtc);
       const res = await charge({ label, amountEurCents: cents, sats, eurPerBtc: r.eurPerBtc, rateFetchedAtMs: r.fetchedAtMs });
       setOpen({ saleId: res.sale.sale_id, bolt11: res.bolt11 });
@@ -91,13 +94,13 @@ export default function Pos() {
   };
 
   if (open && sale) {
-    const title = sale.label ? `${sale.label} · €${formatEur(sale.amount_eur_cents)}` : `€${formatEur(sale.amount_eur_cents)}`;
+    const title = sale.label ? `${sale.label} · ${fmt.eur(sale.amount_eur_cents)}` : fmt.eur(sale.amount_eur_cents);
     if (sale.status === "paid") {
       return (
         <Screen>
           <View style={{ height: insets.top }} />
-          <PaidView amount={`€${formatEur(sale.amount_eur_cents)}`} detail={sale.label || null}>
-            <Button label="New sale" onPress={newSale} />
+          <PaidView amount={fmt.eur(sale.amount_eur_cents)} detail={sale.label || null}>
+            <Button label={m.pos.newSale} onPress={newSale} />
           </PaidView>
         </Screen>
       );
@@ -106,9 +109,9 @@ export default function Pos() {
       return (
         <Screen>
           <View style={{ height: insets.top }} />
-          <Title>{sale.status === "expired" ? "Invoice expired" : "Cancelled"}</Title>
+          <Title>{sale.status === "expired" ? m.pos.invoiceExpired : m.pos.cancelled}</Title>
           <Body tone="muted">{title}</Body>
-          <Button label="New sale" onPress={newSale} />
+          <Button label={m.pos.newSale} onPress={newSale} />
         </Screen>
       );
     }
@@ -117,31 +120,31 @@ export default function Pos() {
       <Screen>
         <View style={{ height: insets.top }} />
         <Title>{title}</Title>
-        <Body tone="muted">{`${sale.sats.toLocaleString("en")} sats`}</Body>
+        <Body tone="muted">{fmt.sats(sale.sats)}</Body>
         <InvoiceQr bolt11={open.bolt11} />
-        <Body tone="muted">{`Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</Body>
-        <Button kind="plain" label="Cancel" onPress={() => void cancel(sale.sale_id)} />
+        <Body tone="muted">{m.pos.expiresIn(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`)}</Body>
+        <Button kind="plain" label={m.common.cancel} onPress={() => void cancel(sale.sale_id)} />
       </Screen>
     );
   }
 
   // One line in the display: what stops Collect, else the sats.
-  const sats = fresh && cents > 0 ? `${eurCentsToSats(cents, rate.eurPerBtc).toLocaleString("en")} sats` : "";
+  const sats = fresh && cents > 0 ? fmt.sats(eurCentsToSats(cents, rate.eurPerBtc)) : "";
   const line: { text: string; tone: StatusTone; retry?: boolean } = !connected
     ? connectError
-      ? { text: `Can't connect: ${connectError}`, tone: "bad" }
-      : { text: "Connecting…", tone: "muted" }
+      ? { text: m.common.cantConnect(connectError), tone: "bad" }
+      : { text: m.common.connecting, tone: "muted" }
     : !fresh
-      ? { text: `No current rate${rateError ? ` (${rateError})` : ""}. Tap to retry.`, tone: "bad", retry: true }
+      ? { text: m.pos.noRate(rateError ?? null), tone: "bad", retry: true }
       : error
         ? { text: error, tone: "bad" }
         : cents > 0 && cents < MIN_CHARGE_EUR_CENTS
-          ? { text: `Smallest amount is €${formatEur(MIN_CHARGE_EUR_CENTS)}.`, tone: "muted" }
+          ? { text: m.pos.smallest(fmt.eur(MIN_CHARGE_EUR_CENTS)), tone: "muted" }
           : { text: sats, tone: "muted" };
 
   const tillView = (
     <Till
-      amount={`€${formatEur(cents)}`}
+      amount={fmt.eur(cents)}
       status={line.text}
       statusTone={line.tone}
       onStatusPress={line.retry ? () => void refresh() : undefined}
@@ -150,7 +153,7 @@ export default function Pos() {
       description={label}
       onDescription={setLabel}
       descriptionMax={LABEL_MAX_CHARS}
-      collectLabel={cents > 0 ? `Collect €${formatEur(cents)}` : "Collect"}
+      collectLabel={cents > 0 ? m.pos.collectAmount(fmt.eur(cents)) : m.pos.collect}
       onCollect={doCharge}
       collectBusy={busy}
       collectDisabled={!connected || !fresh || cents < MIN_CHARGE_EUR_CENTS}

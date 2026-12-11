@@ -13,6 +13,7 @@ import { useFullBleed } from "./kit";
 import { colors, fonts, layout, till } from "./theme";
 import { useReduceMotion } from "./motion";
 import { HINT_BLINK_MS } from "@/config/numbers";
+import { t } from "@/i18n";
 
 const native = Platform.OS !== "web";
 
@@ -85,7 +86,7 @@ export function Till({
       <Keypad digits={digits} onChange={onDigits} fill={bleed} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Collect"
+        accessibilityLabel={t().pos.collect}
         accessibilityState={{ disabled: off, busy: collectBusy }}
         disabled={off}
         onPress={onCollect}
@@ -133,7 +134,7 @@ function DescriptionField({ value, onChange, max }: { value: string; onChange: (
   return (
     <View style={styles.descriptionBox}>
       <TextInput
-        accessibilityLabel="Description"
+        accessibilityLabel={t().pos.description}
         value={value}
         onChangeText={(t) => onChange(t.slice(0, max))}
         onFocus={() => setFocused(true)}
@@ -144,7 +145,7 @@ function DescriptionField({ value, onChange, max }: { value: string; onChange: (
       {hint ? (
         <View pointerEvents="none" style={styles.hint}>
           <Animated.Text style={[styles.hintSlash, { opacity: focused ? 0 : blink }]}>/</Animated.Text>
-          <Text style={styles.hintText}>Description</Text>
+          <Text style={styles.hintText}>{t().pos.description}</Text>
         </View>
       ) : null}
     </View>

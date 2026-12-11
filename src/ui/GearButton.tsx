@@ -5,17 +5,18 @@ import { Pressable, StyleSheet } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
 import { colors } from "./theme";
 import { useReduceMotion } from "./motion";
+import { t } from "@/i18n";
 
 /** Lucide's "settings" gear (ISC licence), 24 × 24. */
 const GEAR =
   "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z";
 
-export function GearButton({ onPress, label = "Wallet" }: { onPress: () => void; label?: string }) {
+export function GearButton({ onPress, label }: { onPress: () => void; label?: string }) {
   const still = useReduceMotion();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={label ?? t().pos.balances}
       hitSlop={2}
       onPress={onPress}
       style={({ pressed }) => [styles.tap, pressed ? (still ? { opacity: 0.7 } : styles.pressed) : null]}

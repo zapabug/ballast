@@ -6,12 +6,14 @@ import { useWallet } from "@/state/WalletContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { readSetupTarget, writeSetupTarget } from "@/settings/stack";
 import { parseEurCents } from "@/cashout/rules";
-import { formatEur } from "@/pos/convert";
-import { STABLE_DISPLAY_LABEL, STACK_DEFAULT_EUR_CENTS } from "@/config/numbers";
+import { STACK_DEFAULT_EUR_CENTS } from "@/config/numbers";
+import { t } from "@/i18n";
+import * as fmt from "@/i18n/format";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
 
 export default function MonthlyStackScreen() {
   const guard = useReadyGuard();
+  const m = t();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const fromSettings = from === "settings";
   const { connected, connectError, stack, updateStack } = useWallet();
@@ -30,7 +32,7 @@ export default function MonthlyStackScreen() {
 
   // Prefilled: the current target, else the one picked earlier at setup, else NUM-17.
   const prefill = stack ? stack.targetEurCents : savedTarget;
-  const text = typed ?? (prefill === null ? null : formatEur(prefill));
+  const text = typed ?? (prefill === null ? null : fmt.eurField(prefill));
 
   if (guard) return <Redirect href={guard} />;
 
@@ -58,15 +60,13 @@ export default function MonthlyStackScreen() {
 
   return (
     <Screen>
-      <Title>How much to keep as bitcoin each month?</Title>
-      <Body>
-        {`Each month, payments stay bitcoin until they add up to this amount. After that, the month's payments come in as ${STABLE_DISPLAY_LABEL}, so their value stops moving with the bitcoin price.`}
-      </Body>
-      <Body tone="muted">{`€0 means every payment comes in as ${STABLE_DISPLAY_LABEL}. You can change this in Settings.`}</Body>
-      <Field label="Each month (EUR)" value={text ?? ""} onChangeText={setText} keyboardType="decimal-pad" />
-      {fromSettings && !connected ? <ErrorText error={connectError ? `Can't connect: ${connectError}` : "Connect to change this."} /> : null}
+      <Title>{m.setup.stackTitle}</Title>
+      <Body>{m.setup.stackBody}</Body>
+      <Body tone="muted">{m.setup.stackZero(fmt.eurShort(0))}</Body>
+      <Field label={m.setup.eachMonth} value={text ?? ""} onChangeText={setText} keyboardType="decimal-pad" />
+      {fromSettings && !connected ? <ErrorText error={connectError ? m.common.cantConnect(connectError) : m.common.connectToChange} /> : null}
       <ErrorText error={error} />
-      <Button label="Save" onPress={save} busy={busy} disabled={cents === null || (fromSettings && !connected)} />
+      <Button label={m.common.save} onPress={save} busy={busy} disabled={cents === null || (fromSettings && !connected)} />
     </Screen>
   );
 }

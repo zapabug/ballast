@@ -20,6 +20,7 @@ import { RATE_REFRESH_SECS, STABLE_DEFAULT_ON, STACK_DEFAULT_EUR_CENTS, STACK_SO
 import { errorMessage } from "@/errors";
 import { rateIsFresh, type EurRate } from "@/rates/fresh";
 import { convertAllToSatsWhenLeavesFree } from "@/wallet/leaves";
+import { t } from "@/i18n";
 
 export interface StackStatus {
   /** A conversion to USD is running. */
@@ -47,7 +48,8 @@ export interface StackRunner {
 }
 
 /** STK-05: what update and the danger-zone conversions say before the stack is set up. */
-export const NOT_SYNCED_YET = "The wallet is still syncing. Try again in a moment.";
+/** STK-05: Breez hasn't synced since the app connected (feat-pt-pt: in the current language). */
+const notSyncedYet = () => new Error(t().errors.notSynced);
 
 export function createStackRunner(deps: {
   wallet: WalletAdapter;
@@ -244,10 +246,10 @@ export function createStackRunner(deps: {
         // STK-05: not set up yet. A new target is already saved as the setup target and is used
         // when the stack is set up; Stable on/off needs a current balance (STK-02).
         if (!loaded) {
-          if (patch.stableOn !== undefined) throw new Error(NOT_SYNCED_YET);
+          if (patch.stableOn !== undefined) throw notSyncedYet();
           return;
         }
-        if (patch.stableOn === true && !synced(bal)) throw new Error(NOT_SYNCED_YET);
+        if (patch.stableOn === true && !synced(bal)) throw notSyncedYet();
         let s = loaded;
         // STK-02: turning Stable on never converts what is already held.
         if (patch.stableOn === true && !s.stableOn) s = { ...s, stackSats: Math.max(s.stackSats, bal.sats) };
@@ -258,7 +260,7 @@ export function createStackRunner(deps: {
     async convertAllToSats() {
       await exclusive(async () => {
         const before = await wallet.getBalances();
-        if (!synced(before) || !(await load(before))) throw new Error(NOT_SYNCED_YET); // STK-05
+        if (!synced(before) || !(await load(before))) throw notSyncedYet(); // STK-05
         await convertAllToSatsWhenLeavesFree(wallet); // STK-16/STK-17
         const bal = await wallet.getBalances();
         const s = await load(bal);
@@ -269,7 +271,7 @@ export function createStackRunner(deps: {
       await exclusive(async () => {
         const bal = await wallet.getBalances();
         const s = await load(bal);
-        if (!s) throw new Error(NOT_SYNCED_YET); // STK-05
+        if (!s) throw notSyncedYet(); // STK-05
         failures = 0;
         retryAtMs = 0;
         await save({ ...s, stableOn: true, stackSats: 0 });

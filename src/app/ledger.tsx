@@ -12,7 +12,8 @@ import { dayOf, isoInZone } from "@/ledger/time";
 import { cashoutCheck } from "@/ledger/totals";
 import { cashoutsCsv, currentMonthRange, lastMonthRange, salesCsv } from "@/ledger/csv";
 import { deliverFiles } from "@/ledger/download";
-import { formatEur } from "@/pos/convert";
+import { t } from "@/i18n";
+import * as fmt from "@/i18n/format";
 import type { SaleRow } from "@/ledger/types";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage, usePalette } from "@/ui/kit";
 import { colors, fonts } from "@/ui/theme";
@@ -27,9 +28,10 @@ function shiftDay(day: string, by: number): string {
 
 /** DES-18: one sale per row, in columns: time, item, €, and its status when it isn't plain paid. */
 function SaleLine({ s }: { s: SaleRow }) {
+  const m = t().ledger;
   const paid = s.status === "paid";
   const time = s.created_at.slice(11, 16);
-  const notes = [paid ? "" : s.status, s.late ? "late" : "", s.rate_source === "restored" ? "restored" : "", s.cashout_id ? "cashed out" : ""].filter(Boolean).join(" · ");
+  const notes = [paid ? "" : m.saleStatus[s.status], s.late ? m.late : "", s.rate_source === "restored" ? m.restored : "", s.cashout_id ? m.cashedOut : ""].filter(Boolean).join(" · ");
   return (
     <View style={styles.row}>
       <Text style={[styles.cell, styles.time]}>{time}</Text>
@@ -40,8 +42,8 @@ function SaleLine({ s }: { s: SaleRow }) {
         {notes ? <Text style={styles.note}>{notes}</Text> : null}
       </View>
       <View style={styles.money}>
-        <Text style={[styles.cell, styles.eur, !paid ? { color: colors.muted } : null]}>{`€${formatEur(s.amount_eur_cents)}`}</Text>
-        <Text style={styles.note}>{`${s.sats.toLocaleString("en")} sats`}</Text>
+        <Text style={[styles.cell, styles.eur, !paid ? { color: colors.muted } : null]}>{fmt.eur(s.amount_eur_cents)}</Text>
+        <Text style={styles.note}>{fmt.sats(s.sats)}</Text>
       </View>
     </View>
   );
@@ -49,6 +51,7 @@ function SaleLine({ s }: { s: SaleRow }) {
 
 function LedgerInner() {
   const guard = useReadyGuard();
+  const m = t();
   const { sales, cashouts } = useLedger();
   const c = usePalette();
   const [today] = useState(() => dayOf(isoInZone(Date.now())));
@@ -75,25 +78,25 @@ function LedgerInner() {
 
   return (
     <Screen>
-      <Title>History</Title>
+      <Title>{m.ledger.title}</Title>
       {cashoutId ? (
         <>
-          <Body>{`Sales in withdrawal ${cashoutId.slice(0, 8)}`}</Body>
-          <Button kind="plain" label="Back to days" onPress={() => setCashoutId(null)} />
+          <Body>{m.ledger.salesInWithdrawal(cashoutId.slice(0, 8))}</Body>
+          <Button kind="plain" label={m.ledger.backToDays} onPress={() => setCashoutId(null)} />
         </>
       ) : (
         <View style={{ flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <Button kind="plain" label="‹" onPress={() => setDay(shiftDay(day ?? today, -1))} />
-          <Body>{day ?? "All days"}</Body>
+          <Body>{day ? fmt.day(day) : m.ledger.allDays}</Body>
           <Button kind="plain" label="›" onPress={() => setDay(shiftDay(day ?? today, 1))} />
-          <Button kind="plain" label={day ? "All days" : "Today"} onPress={() => setDay(day ? null : today)} />
+          <Button kind="plain" label={day ? m.ledger.allDays : m.ledger.today} onPress={() => setDay(day ? null : today)} />
         </View>
       )}
-      {total ? <Body>{`${total.count} paid, €${formatEur(total.eurCents)}`}</Body> : null}
-      {shown.length === 0 ? <Body tone="muted">No sales.</Body> : shown.map((s) => <SaleLine key={s.sale_id} s={s} />)}
+      {total ? <Body>{m.ledger.dayTotal(total.count, fmt.eur(total.eurCents))}</Body> : null}
+      {shown.length === 0 ? <Body tone="muted">{m.ledger.noSales}</Body> : shown.map((s) => <SaleLine key={s.sale_id} s={s} />)}
 
-      <Title>Withdrawals</Title>
-      {cashouts.length === 0 ? <Body tone="muted">No withdrawals yet.</Body> : null}
+      <Title>{m.ledger.withdrawals}</Title>
+      {cashouts.length === 0 ? <Body tone="muted">{m.ledger.noWithdrawals}</Body> : null}
       {cashouts.map((co) => {
         const check = cashoutCheck(co, sales);
         return (
@@ -103,11 +106,11 @@ function LedgerInner() {
             onPress={() => setCashoutId(co.cashout_id)}
             style={{ borderWidth: 1, borderColor: c.line, borderRadius: 8, padding: 12, gap: 4 }}
           >
-            <Body>{`${co.created_at.slice(0, 16).replace("T", " ")}  €${formatEur(co.amount_eur_cents)}  ${co.status}`}</Body>
-            <Body tone="muted">{`${co.target_label} · ${co.amount_sats.toLocaleString("en")} sats · fee ${co.fee_sats} sats`}</Body>
+            <Body>{`${fmt.dateTime(co.created_at)}  ${fmt.eur(co.amount_eur_cents)}  ${m.ledger.cashoutStatus[co.status]}`}</Body>
+            <Body tone="muted">{m.ledger.cashoutDetail(co.target_label, fmt.sats(co.amount_sats), fmt.sats(co.fee_sats))}</Body>
             {co.status === "sent" ? (
               <Body tone={check.driftEurCents === 0 ? "muted" : "warn"}>
-                {`${check.salesCount} sales €${formatEur(check.salesEurCents)} → sent €${formatEur(check.cashoutEurCents)} (difference €${formatEur(check.driftEurCents)})`}
+                {m.ledger.check(check.salesCount, fmt.eur(check.salesEurCents), fmt.eur(check.cashoutEurCents), fmt.eur(check.driftEurCents))}
               </Body>
             ) : null}
             {co.error ? <ErrorText error={co.error} /> : null}
@@ -115,24 +118,24 @@ function LedgerInner() {
         );
       })}
 
-      <Title>Export</Title>
+      <Title>{m.ledger.export}</Title>
       {/* DES-18: one tap for this or last month; typed dates under Other dates. */}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Button label="This month" onPress={() => void exportRange(month)} />
+          <Button label={m.ledger.thisMonth} onPress={() => void exportRange(month)} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button kind="plain" label="Last month" onPress={() => void exportRange(lastMonthRange(today))} />
+          <Button kind="plain" label={m.ledger.lastMonth} onPress={() => void exportRange(lastMonthRange(today))} />
         </View>
       </View>
       {otherDates ? (
         <>
-          <Field label="From (YYYY-MM-DD)" value={from} onChangeText={setFrom} autoCapitalize="none" />
-          <Field label="To (YYYY-MM-DD)" value={to} onChangeText={setTo} autoCapitalize="none" />
-          <Button kind="plain" label="Export CSV" disabled={!rangeOk} onPress={() => void exportRange({ from, to })} />
+          <Field label={m.ledger.from} value={from} onChangeText={setFrom} autoCapitalize="none" />
+          <Field label={m.ledger.to} value={to} onChangeText={setTo} autoCapitalize="none" />
+          <Button kind="plain" label={m.common.exportCsv} disabled={!rangeOk} onPress={() => void exportRange({ from, to })} />
         </>
       ) : (
-        <Button kind="plain" label="Other dates" onPress={() => setOtherDates(true)} />
+        <Button kind="plain" label={m.ledger.otherDates} onPress={() => setOtherDates(true)} />
       )}
       <ErrorText error={error} />
     </Screen>

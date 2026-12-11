@@ -4,6 +4,7 @@
 // to since zapa's "one till", 2026-12-11). At most
 // NUM-20, only when the app starts (not back from the background), a tap skips it, and it never
 // waits for the wallet. With Reduce motion on, the cover simply fades.
+import { t } from "@/i18n";
 import { useEffect, useState } from "react";
 import { Animated, Easing, Image, Platform, Pressable, StyleSheet, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -80,7 +81,7 @@ export function Opening() {
   const translateX = slide.interpolate({ inputRange: [0, 1], outputRange: [startDx, midDx] });
 
   return (
-    <Pressable accessibilityLabel="Ballast" accessibilityHint="Tap to skip" onPress={finish} style={StyleSheet.absoluteFill}>
+    <Pressable accessibilityLabel="Ballast" accessibilityHint={t().pos.skipOpening} onPress={finish} style={StyleSheet.absoluteFill}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, opacity: cover }]} />
       {!still ? (
         <Animated.View

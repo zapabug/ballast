@@ -1,5 +1,6 @@
 // Keeps the ledger in step with the wallet: records sales, marks them paid only from wallet
 // payments (BEH-04), expires them (BEH-05) and catches late payments (BEH-07), app-wide.
+import { t } from "@/i18n";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import * as Crypto from "expo-crypto";
 import { useWallet } from "./WalletContext";
@@ -63,7 +64,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       const c = cashoutsById.current.get(cashoutId);
       if (!c || c.status !== "sending" || o.status === "pending") return;
       if (o.status === "failed") {
-        await putCashout(failedCashout(c, o.error ?? "Payment failed"));
+        await putCashout(failedCashout(c, o.error ?? t().errors.paymentFailed));
         return;
       }
       const done = sentCashout(c, o.feeSats ?? c.fee_sats);

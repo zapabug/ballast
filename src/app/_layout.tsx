@@ -1,4 +1,5 @@
 import "@/polyfills"; // first: crypto.getRandomValues on Android
+import "@/i18n/device"; // second: the language (feat-pt-pt PT-01) before any screen
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Stack } from "expo-router";
