@@ -19,6 +19,8 @@ import { CONVERSION_STATUS_LOOKBACK, STABLE_DISPLAY_LABEL } from "@/config/numbe
 import { useNow } from "@/ui/useNow";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { AdminGate } from "@/ui/AdminGate";
+import { useAutoWithdraw } from "@/state/AutoWithdrawContext";
+import { shortAddress } from "@/autowithdraw/rules";
 import { Big, Body, Button, ErrorText, Screen, Title } from "@/ui/kit";
 
 const CONVERSION_TEXT: Record<ConversionState, string> = {
@@ -36,6 +38,7 @@ function HomeView() {
   const { rate } = useEurRate();
   const now = useNow();
   const [lastConversion, setLastConversion] = useState<ConversionState | null>(null);
+  const auto = useAutoWithdraw();
 
   // STB-05: the latest conversion status from the payment list, kept current by payment events.
   useEffect(() => {
@@ -87,6 +90,14 @@ function HomeView() {
           {lastConversion ? <Body tone={lastConversion === "completed" ? "good" : lastConversion === "pending" ? "muted" : "bad"}>{CONVERSION_TEXT[lastConversion]}</Body> : null}
           {stackStatus.converting ? <Body tone="muted">{`Converting sats above the stack to ${STABLE_DISPLAY_LABEL}…`}</Body> : null}
           {failure ? <ErrorText error={`Conversion failed: ${failure.error}${retryIn !== null ? ` (next try in ${retryIn} s)` : ""}`} /> : null}
+          {/* feat-auto-withdraw AW-09 */}
+          {auto.setting?.on ? <Body tone="muted">{`Auto-withdraw at €${formatEur(auto.setting.thresholdEurCents)} to ${shortAddress(auto.setting.address)}`}</Body> : null}
+          {auto.setting?.on && auto.status.kind === "waiting-fee" ? (
+            <Body tone="warn">{`Auto-withdraw is waiting: the network fee is ${auto.status.feeSats.toLocaleString("en")} sats (${auto.status.percent}%).`}</Body>
+          ) : null}
+          {auto.status.kind === "sending" ? <Body tone="muted">{`Sending ${auto.status.sats.toLocaleString("en")} sats on-chain…`}</Body> : null}
+          {auto.status.kind === "sent" ? <Body tone="good">{`Sent ${auto.status.sats.toLocaleString("en")} sats on-chain at ${timeOfDay(auto.status.atMs)}`}</Body> : null}
+          {auto.setting?.on && auto.status.kind === "failed" ? <ErrorText error={`Auto-withdraw failed: ${auto.status.error}`} /> : null}
           <ErrorText error={balances.syncError} />
         </>
       ) : connectError ? (

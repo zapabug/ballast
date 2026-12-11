@@ -29,7 +29,7 @@ the accountant match "this €47 deposit" to "these 14 coffees".
 |---|---|---|
 | `cashout_id` | string | UUID |
 | `created_at` | ISO 8601 | |
-| `target_kind` | enum | bolt11, lightning_address, lnurl |
+| `target_kind` | enum | bolt11, lightning_address, lnurl, onchain (feat-auto-withdraw: an auto-withdraw, which batches no sales) |
 | `target_label` | string | the saved target's name, or the first 12 + last 6 characters of the invoice |
 | `amount_sats` | int | |
 | `amount_eur_cents` | int | at the rate at send time |

@@ -169,6 +169,37 @@ export function createWallet(): WalletAdapter {
       return toWalletPayment((await need().sendPayment({ prepareResponse: h.prepared })).payment);
     },
 
+    async sendOnchain(prepared) {
+      const res = await need().sendPayment({
+        prepareResponse: prepared.handle as PrepareSendPaymentResponse,
+        options: { type: "bitcoinAddress", confirmationSpeed: "slow" },
+      });
+      return toWalletPayment(res.payment);
+    },
+
+    async parseBitcoinAddress(input) {
+      const raw = input.trim();
+      if (!raw) return null;
+      try {
+        const p = await need().parse(raw);
+        return p.type === "bitcoinAddress" && p.network === "bitcoin" ? p.address : null;
+      } catch {
+        return null;
+      }
+    },
+
+    async prepareOnchainAll(address, amountSats) {
+      const prepared = await need().prepareSendPayment({
+        paymentRequest: { type: "input", input: address },
+        amount: BigInt(amountSats),
+        feePolicy: "feesIncluded",
+      });
+      const m = prepared.paymentMethod;
+      if (m.type !== "bitcoinAddress") throw new Error(`SDK prepared a ${m.type}, not an on-chain send`);
+      const slow = m.feeQuote.speedSlow;
+      return { address, amountSats: Number(prepared.amount), feeSats: slow.userFeeSat + slow.l1BroadcastFeeSat, handle: prepared };
+    },
+
     async lightningAddress() {
       const info = await need().getLightningAddress();
       return info ? { address: info.lightningAddress, username: info.username } : undefined;

@@ -75,10 +75,12 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const applyPayment = useCallback(
     async (p: WalletPayment) => {
-      if (p.direction === "send" && p.paymentHash) {
-        // A cash-out that was still pending when send() returned.
+      if (p.direction === "send") {
+        // A cash-out that was still pending when send() returned. An on-chain auto-withdraw has no
+        // Lightning hash: its record holds Breez's payment id instead (feat-auto-withdraw AW-06).
         for (const c of cashoutsById.current.values()) {
-          if (c.payment_hash === p.paymentHash && c.status === "sending") await settleCashout(c.cashout_id, { status: p.status, feeSats: p.feesSats });
+          const mine = c.target_kind === "onchain" ? c.payment_hash === p.id : !!p.paymentHash && c.payment_hash === p.paymentHash;
+          if (mine && c.status === "sending") await settleCashout(c.cashout_id, { status: p.status, feeSats: p.feesSats });
         }
         return;
       }

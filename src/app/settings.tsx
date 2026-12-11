@@ -22,6 +22,7 @@ import { STABLE_DISPLAY_LABEL } from "@/config/numbers";
 import { settingsBack } from "@/ui/backRules";
 import { Body, Button, ErrorText, Field, Screen, Section, Title, errorMessage } from "@/ui/kit";
 import { stackLine } from "@/ui/walletText";
+import { AutoWithdrawSection } from "@/ui/AutoWithdrawSection";
 
 const EXIT_DOCS = "https://sdk-doc-spark.breez.technology/guide/recover_funds.html";
 
@@ -195,6 +196,8 @@ function SettingsInner() {
         <Body tone="muted">Held as USDB, a dollar token issued by Brale. Swaps run through Flashnet.</Body>
         <ErrorText error={error} />
       </Section>
+
+      <AutoWithdrawSection />
 
       <Section title="Business name">
         {addr ? (

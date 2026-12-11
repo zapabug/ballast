@@ -7,6 +7,7 @@ import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { WalletProvider } from "@/state/WalletContext";
 import { LedgerProvider } from "@/state/LedgerContext";
+import { AutoWithdrawProvider } from "@/state/AutoWithdrawContext";
 import { Header } from "@/ui/Header";
 import { Opening } from "@/ui/Opening";
 import { FONT_FILES } from "@/ui/fonts";
@@ -34,6 +35,7 @@ export default function RootLayout() {
   return (
     <WalletProvider key={epoch} onReset={() => setEpoch((n) => n + 1)}>
       <LedgerProvider>
+        <AutoWithdrawProvider>
         <StatusBar style="light" />
         <View style={{ flex: 1, backgroundColor: colors.bg }}>
           <Stack
@@ -49,6 +51,7 @@ export default function RootLayout() {
           {/* DES-08: over the first screen, once per start. */}
           <Opening />
         </View>
+        </AutoWithdrawProvider>
       </LedgerProvider>
     </WalletProvider>
   );

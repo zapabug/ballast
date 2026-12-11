@@ -92,6 +92,17 @@ export interface PreparedSend {
   handle: unknown;
 }
 
+/** feat-auto-withdraw AW-03: an on-chain send of all the sats, ready to go. */
+export interface PreparedOnchain {
+  address: string;
+  /** What leaves the wallet; the address gets this less `feeSats` ("fees included"). */
+  amountSats: number;
+  /** The slow speed's fee. */
+  feeSats: number;
+  /** Adapter-private prepared request. */
+  handle: unknown;
+}
+
 /** JW-01: the wallet's Lightning address, hosted on Breez's LNURL server (JW-04). Public, not a secret. */
 export interface LightningAddress {
   address: string;
@@ -125,6 +136,12 @@ export interface WalletAdapter {
    */
   prepareSend(target: SendTarget, amountSats?: number, from?: PaySource): Promise<PreparedSend>;
   send(prepared: PreparedSend): Promise<WalletPayment>;
+  /** AW-01: the input as a bitcoin address on the main network, or null if it is anything else. */
+  parseBitcoinAddress(input: string): Promise<string | null>;
+  /** AW-03: all of `amountSats` to `address` on-chain, the fee taken out of it ("fees included"). */
+  prepareOnchainAll(address: string, amountSats: number): Promise<PreparedOnchain>;
+  /** AW-03: sends it at the slow, cheapest speed (zapa). */
+  sendOnchain(prepared: PreparedOnchain): Promise<WalletPayment>;
   /** Newest first. */
   listPayments(limit: number, offset?: number): Promise<WalletPayment[]>;
   /** NUM-01: price of 1 BTC in `currency` (e.g. "EUR") from the wallet's rate source. */

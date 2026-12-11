@@ -79,3 +79,6 @@ export const KEY_TICK_MS = 10;
 export const COPIED_FEEDBACK_MS = 1500;
 /** NUM-24 / DES-04: the blink of the "/" after the description's placeholder, each phase, milliseconds. */
 export const HINT_BLINK_MS = 530;
+// feat-auto-withdraw (docs/02 NUM-25).
+/** NUM-25 / AW-04: the highest fee for an auto-withdraw, percent of the sats sent; above it, it waits. */
+export const AUTO_WITHDRAW_MAX_FEE_PERCENT = 2;

@@ -7,8 +7,10 @@ import {
   ConnectRequest,
   ConversionType,
   FeePolicy,
+  BitcoinNetwork,
   InputType,
   InputType_Tags,
+  OnchainConfirmationSpeed,
   Network,
   PaymentDetails_Tags,
   PaymentMethod,
@@ -20,6 +22,7 @@ import {
   SdkEvent_Tags,
   Seed,
   SendPaymentMethod_Tags,
+  SendPaymentOptions,
   ConversionStatus,
   type ConversionEstimate,
   type LnurlPayRequestDetails,
@@ -283,6 +286,39 @@ export function createWallet(): WalletAdapter {
       const h = prepared.handle as { kind: "send"; prepared: PrepareSendPaymentResponse } | { kind: "lnurl"; prepared: PrepareLnurlPayResponse };
       if (h.kind === "lnurl") return toWalletPayment((await need().lnurlPay({ prepareResponse: h.prepared, idempotencyKey: undefined })).payment);
       return toWalletPayment((await need().sendPayment({ prepareResponse: h.prepared, options: undefined, idempotencyKey: undefined })).payment);
+    },
+
+    async sendOnchain(prepared) {
+      const options = SendPaymentOptions.BitcoinAddress.new({ confirmationSpeed: OnchainConfirmationSpeed.Slow });
+      const res = await need().sendPayment({ prepareResponse: prepared.handle as PrepareSendPaymentResponse, options, idempotencyKey: undefined });
+      return toWalletPayment(res.payment);
+    },
+
+    async parseBitcoinAddress(input) {
+      const raw = input.trim();
+      if (!raw) return null;
+      try {
+        const p = await need().parse(raw, undefined);
+        if (p.tag !== InputType_Tags.BitcoinAddress) return null;
+        const d = p.inner[0];
+        return d.network === BitcoinNetwork.Bitcoin ? d.address : null;
+      } catch {
+        return null;
+      }
+    },
+
+    async prepareOnchainAll(address, amountSats) {
+      const prepared = await need().prepareSendPayment({
+        paymentRequest: PaymentRequest.Input.new({ input: address }),
+        amount: BigInt(amountSats),
+        tokenIdentifier: undefined,
+        conversionOptions: undefined,
+        feePolicy: FeePolicy.FeesIncluded,
+      });
+      const m = prepared.paymentMethod;
+      if (m.tag !== SendPaymentMethod_Tags.BitcoinAddress) throw new Error(`SDK prepared a ${String(m.tag)}, not an on-chain send`);
+      const slow = m.inner.feeQuote.speedSlow;
+      return { address, amountSats: Number(prepared.amount), feeSats: Number(slow.userFeeSat) + Number(slow.l1BroadcastFeeSat), handle: prepared };
     },
 
     async lightningAddress() {

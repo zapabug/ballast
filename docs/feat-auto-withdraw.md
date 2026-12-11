@@ -42,7 +42,11 @@ zapa's answers (2026-12-11):
   the Withdraw screen does. It doesn't start while a payment is going out.
 - **AW-06 It is a withdrawal.** Each one is recorded like a withdrawal from the Withdraw screen.
   It shows in History under Withdrawals, with the target "On-chain bc1q…7xq7 (auto)", the sats,
-  the fee and the status, and goes into the cash-outs CSV as any cash-out does (LED-04..06).
+  the fee and the status, and goes into the cash-outs CSV as any cash-out does (LED-04..06),
+  with `target_kind` `onchain`. Its `payment_hash` holds Breez's payment id, as an on-chain send
+  has no Lightning hash; a send still pending is settled from Breez's payment event by that id.
+  It batches no sales: it moves the stack, not the takings, so BEH-08 and the totals check
+  (LED-07) are for the other withdrawals only.
 - **AW-07 The stack** follows the sats balance down after a withdraw (STK-05). The month's euro
   count is kept (STK-04).
 - **AW-08 A failed send** shows on Balances with its error. It is tried again after the NUM-18
@@ -75,8 +79,14 @@ them. At a small balance the fee is far above 2%.
    withdrawal. The address's own wallet shows the coins once the transaction confirms (slow:
    it can take hours).
 
+## Changes to earlier specs
+
+- **docs/06 `target_kind`:** a new value, `onchain` (AW-06).
+- **BEH-08:** an on-chain auto-withdraw batches no sales (AW-06).
+
 ## Guesses (logged in planning.md)
 
 - The fee cap (NUM-25, 2%) and its wait.
 - The address is checked once, when it is saved, by showing it back in groups of four.
 - The setting's place (after Money) and its words.
+- An auto-withdraw batches no sales, and its `payment_hash` column holds Breez's payment id.

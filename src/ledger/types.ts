@@ -35,7 +35,7 @@ export type CashoutStatus = "draft" | "sending" | "sent" | "failed";
 export interface Cashout {
   cashout_id: string;
   created_at: string;
-  target_kind: "bolt11" | "lightning_address" | "lnurl";
+  target_kind: "bolt11" | "lightning_address" | "lnurl" | "onchain";
   target_label: string;
   amount_sats: number;
   amount_eur_cents: number;

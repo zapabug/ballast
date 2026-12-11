@@ -54,7 +54,8 @@ export function failedCashout(c: Cashout, error: string): Cashout {
 
 /** BEH-08: every paid sale with no cash-out yet joins the cash-out that just reached `sent`. */
 export function batchSales(sales: SaleRow[], cashout: Cashout): SaleRow[] {
-  if (cashout.status !== "sent") return [];
+  // feat-auto-withdraw AW-06: an auto-withdraw moves the stack, not the takings.
+  if (cashout.status !== "sent" || cashout.target_kind === "onchain") return [];
   return sales.filter((s) => s.status === "paid" && !s.cashout_id).map((s) => ({ ...s, cashout_id: cashout.cashout_id }));
 }
 
