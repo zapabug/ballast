@@ -72,8 +72,8 @@ function HomeView() {
           ) : null}
           {stack && stackSats !== null ? (
             <>
-              {/* zapa: the stack gets a honey pot (Unicode has no piggy bank). */}
-              <Body>{`🍯 ${stackLine(stackSats, rate?.eurPerBtc)}`}</Body>
+              {/* zapa 2026-12-11: no honey pot any more, and ⚡ for sats on this line (Settings keeps "sats"). */}
+              <Body>{stackLine(stackSats, rate?.eurPerBtc, "bolt")}</Body>
               {!stack.stableOn ? (
                 <Body tone="muted">{m.home.stableOff}</Body>
               ) : stack.targetEurCents > 0 ? (

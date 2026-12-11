@@ -6,6 +6,7 @@
   Saldos, Levantar, Transações, Definições, with amounts as `12,50 €` and dates as `11/12/2026`.
   Any other language gets English, as before. The 12 backup words stay the standard English ones.
 - Screen readers call the till's gear "Balances", the screen it opens.
+- Balances: the stack line shows ⚡ instead of "sats", without the honey pot.
 
 ## 0.1.0 — 2026-12-11
 
