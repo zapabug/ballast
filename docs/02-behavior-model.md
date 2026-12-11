@@ -80,7 +80,8 @@
 | NUM-21 | Paid and Sent animations | at most 0.9 s each (feat-design-pass, DES-09, DES-10) | PROPOSED |
 | NUM-22 | Tick vibration on a POS key (Android) | 10 ms (feat-design-pass, DES-11) | PROPOSED |
 | NUM-23 | Business name reads "Copied ✓" after a tap | 1.5 s (feat-design-pass, DES-07) | PROPOSED |
-| NUM-24 | Blink of the "/" after the description's placeholder | 530 ms on, 530 ms off (feat-design-pass, DES-04) | PROPOSED |
+| NUM-24 | Blink of the "/" before the description's placeholder | 530 ms on, 530 ms off (feat-design-pass, DES-04) | PROPOSED |
+| NUM-25 | Highest fee for an auto-withdraw | 2% of the sats sent; above it, it waits (feat-auto-withdraw, AW-04) | PROPOSED |
 
 ## Implementation limits
 
