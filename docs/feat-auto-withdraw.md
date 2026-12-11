@@ -89,7 +89,7 @@ them. At a small balance the fee is far above 2%.
 - **docs/06 `target_kind`:** a new value, `onchain` (AW-06).
 - **BEH-08:** an on-chain auto-withdraw batches no sales (AW-06).
 
-## Guesses (logged in planning.md)
+## Guesses
 
 - The fee cap (NUM-25, 2%) and its wait.
 - The address is checked once, when it is saved, by showing it back in groups of four.

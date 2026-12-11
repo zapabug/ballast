@@ -7,9 +7,11 @@ holding bitcoin's price swings.
 - The money is kept as a US-dollar stable balance (USDB), so its value doesn't move with
   bitcoin. If you want, Ballast keeps part of each month's payments as bitcoin first: a
   monthly stack you choose in euros.
-- When you want cash, you pay a Lightning invoice from your own exchange or offramp
-  account, and it sends euros to your bank.
-- Every sale is one line in a ledger you can export for your accountant.
+- When you want cash, you **Withdraw**: pay a Lightning invoice from your own exchange or
+  offramp account, and it sends euros to your bank.
+- If you want, **Auto-withdraw** sends all your sats to your own bitcoin address once they
+  reach an amount you set in euros.
+- Every sale is one line in **History**, which you can export as a CSV for your accountant.
 
 The wallet is self-custodial: your money is controlled by 12 words that only you have.
 Nobody else holds it, there's no account, and Ballast charges no fee.
@@ -41,8 +43,9 @@ Nobody else holds it, there's no account, and Ballast charges no fee.
 4. Write down the 12 words, then answer the backup check.
 5. Choose how much to keep as bitcoin each month. €0 means every payment comes in as
    dollars. Ballast converts while the app is open.
-6. You're on the till. Type a price and tap **Charge**.
+6. You're on the till. Type a price and tap **Collect**.
 
+On Android, screenshots and screen recording are blocked while the 12 words are on screen.
 On the web version, your browser can delete the wallet's data. If Ballast warns you about
 that, your 12 words are the only copy.
 
