@@ -89,6 +89,7 @@ export function Opening() {
           style={[styles.group, { left: finalLeft, top: finalTop, opacity: groupW ? cover : 0, transform: [{ translateX }, { translateY: startDy }, { scale: START_SCALE }] }]}
         >
           <Animated.Text
+            allowFontScaling={false} // DES-25: stays the B's size whatever the phone's font size
             style={[
               styles.text,
               {

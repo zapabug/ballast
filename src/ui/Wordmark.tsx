@@ -36,7 +36,9 @@ export function Wordmark({ size = 18 }: { size?: number }) {
   return (
     <View style={[styles.row, { height: m.mark }]} accessibilityRole="header" accessible accessibilityLabel="Ballast">
       <Image source={require("../../assets/brandmark.png")} style={{ width: m.mark, height: m.mark }} resizeMode="contain" />
+      {/* DES-25: a lockup with the B (a picture), so the phone's font size doesn't grow it. */}
       <Text
+        allowFontScaling={false}
         style={[
           styles.text,
           { fontSize: m.fontSize, lineHeight: m.lineHeight, marginTop: m.textTop, marginLeft: m.gap, transformOrigin: m.leanOrigin, transform: [{ skewX: m.lean }] },

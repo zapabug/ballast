@@ -260,6 +260,10 @@ DES-04, DES-06, DES-07, DES-08 and DES-14 to DES-16 they touch.
   home screen)*. Like letters in a written word, "allast" sits on the B's line (1.5 px below the
   B's baseline at the header's size, by zapa's eye), leans with the B (10.6°, the slant of the
   B's bars) and sits 0.5 px into the B.
+  - "allast" keeps its size when the phone's font size is set larger, as the B (a picture)
+    does, so the two stay one word. All other text still follows the phone's font size. Found
+    2026-12-11 on zapa's phone (font size 150%): the opening's "allast" grew, dropped below the
+    B's line and lost its bottom.
 - **DES-26 The business name** is orange capitals in Unbounded with no pill round it. A 3D edge
   was tried and taken off *(zapa: it read blurry)*. In the till it sits in the display; on every
   other screen it is a small heading centred under the header's bar. A tap still copies the
