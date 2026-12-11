@@ -9,6 +9,7 @@ import { useSetupGuard } from "@/ui/useReadyWallet";
 import { isValidMnemonic } from "@/keys/mnemonic";
 import { PinEntry } from "@/ui/PinEntry";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
+import { NoScreenshots } from "@/ui/NoScreenshots";
 
 type Step = "words" | "pin" | "again";
 
@@ -48,6 +49,7 @@ export default function Restore() {
   if (step === "words") {
     return (
       <Screen>
+        <NoScreenshots />
         <Title>Restore from 12 words</Title>
         <Field label="Your 12 words, separated by spaces" value={words} onChangeText={setWords} autoCapitalize="none" autoCorrect={false} multiline secureTextEntry={false} />
         {words.trim() && !isValidMnemonic(words) ? <Body tone="muted">Not a valid 12-word backup yet.</Body> : null}

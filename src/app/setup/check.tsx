@@ -5,6 +5,7 @@ import { useWallet } from "@/state/WalletContext";
 import { checkBackupAnswers, pickCheckPositions } from "@/keys/backupCheck";
 import { BACKUP_WORD_COUNT } from "@/config/numbers";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
+import { NoScreenshots } from "@/ui/NoScreenshots";
 
 export default function Check() {
   const { pendingMnemonic, confirmBackup } = useWallet();
@@ -34,6 +35,7 @@ export default function Check() {
 
   return (
     <Screen>
+      <NoScreenshots />
       <Title>Check your backup</Title>
       <Body>Type these words from your list.</Body>
       {positions.map((p) => (

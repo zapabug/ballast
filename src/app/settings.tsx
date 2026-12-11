@@ -23,6 +23,7 @@ import { settingsBack } from "@/ui/backRules";
 import { Body, Button, ErrorText, Field, Screen, Section, Title, errorMessage } from "@/ui/kit";
 import { stackLine } from "@/ui/walletText";
 import { AutoWithdrawSection } from "@/ui/AutoWithdrawSection";
+import { NoScreenshots } from "@/ui/NoScreenshots";
 
 const EXIT_DOCS = "https://sdk-doc-spark.breez.technology/guide/recover_funds.html";
 
@@ -249,6 +250,7 @@ function SettingsInner() {
       <Section title="Backup words">
         {words ? (
           <>
+            <NoScreenshots />
             <Body>{words}</Body>
             <Button kind="plain" label="Hide" onPress={() => setWords(null)} />
           </>

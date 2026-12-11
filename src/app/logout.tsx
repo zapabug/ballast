@@ -13,6 +13,7 @@ import { isoInZone } from "@/ledger/time";
 import { BACKUP_WORD_COUNT } from "@/config/numbers";
 import { logoutBack } from "@/ui/backRules";
 import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
+import { NoScreenshots } from "@/ui/NoScreenshots";
 
 type Step = "warn" | "check" | "csv" | "confirm";
 
@@ -65,6 +66,7 @@ function LogoutInner() {
     };
     return (
       <Screen>
+        <NoScreenshots />
         <Title>Check your backup</Title>
         <Body>Type these words from your list.</Body>
         {positions.map((p) => (
