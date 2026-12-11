@@ -7,6 +7,7 @@
   Any other language gets English, as before. The 12 backup words stay the standard English ones.
 - Screen readers call the till's gear "Balances", the screen it opens.
 - Balances: the stack line shows ⚡ instead of "sats", without the honey pot.
+- Settings: the note under the saved Lightning address is gone.
 
 ## 0.1.0 — 2026-12-11
 

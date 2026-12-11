@@ -149,7 +149,6 @@ export const en = {
     usdbNote: "Held as USDB, a dollar token issued by Brale. Swaps run through Flashnet.",
     businessName: "Business name",
     copyAddress: "Copy address",
-    addressNote: "Customers can pay this address from any Lightning wallet. Breez hosts it; payments go into this wallet.",
     addressIntro:
       "Your business name becomes your wallet’s Lightning address, so customers can pay you from any Lightning wallet, even away from the counter. It shows at the top of the POS.",
     enterBusinessName: "Enter business name",

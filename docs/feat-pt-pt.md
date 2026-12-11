@@ -86,5 +86,7 @@ zapa's answers (2026-12-11):
 - **DES-29:** the Balances stack line has no honey pot any more and shows ⚡ for sats:
   "Bitcoin acumulado: 21 250 ⚡ ≈ 9,24 €" / "Stack: 21,250 ⚡ ≈ €9.24" *(zapa 2026-12-11: "remove
   the gif and instead of sats put a highvoltage", on that line only)*. Settings keeps "sats".
+- **DES-22:** once the address is saved, Settings shows the business name, the address and
+  **Copy**, without the note under them *(zapa 2026-12-11: "this is not needed")*.
 - **DES-07:** screen readers call the till's gear **Balances** (Saldos), the name of the screen it
   opens since DES-28, instead of Wallet.

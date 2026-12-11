@@ -215,7 +215,6 @@ function SettingsInner() {
                 setCopied(true);
               }}
             />
-            <Body tone="muted">{m.settings.addressNote}</Body>
           </>
         ) : !addrAsked ? (
           <>

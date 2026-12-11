@@ -150,8 +150,6 @@ export const pt: Messages = {
     usdbNote: "Guardado em USDB, um token em dólares emitido pela Brale. As trocas são feitas através da Flashnet.",
     businessName: "Nome do negócio",
     copyAddress: "Copiar endereço",
-    addressNote:
-      "Os clientes podem pagar para este endereço a partir de qualquer carteira Lightning. A Breez aloja-o; os pagamentos entram nesta carteira.",
     addressIntro:
       "O nome do seu negócio passa a ser o endereço Lightning da sua carteira, para que os clientes lhe possam pagar a partir de qualquer carteira Lightning, mesmo longe do balcão. Aparece no topo do POS.",
     enterBusinessName: "Introduzir o nome do negócio",
