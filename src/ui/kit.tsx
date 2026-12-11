@@ -1,13 +1,18 @@
 // Small shared UI pieces, in the design pass's look (feat-design-pass Part A): dark always,
 // Jukestr's fonts, and buttons with a black outline and a hard shadow that sink when pressed.
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
-import { colors, fonts } from "./theme";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from "react-native";
+import { colors, fonts, layout } from "./theme";
 import { useReduceMotion } from "./motion";
 
 /** DES-01: one dark palette; kept as a hook so screens read it the same way as before. */
 export function usePalette() {
   return colors;
+}
+
+/** On a phone, boxes run edge to edge (layout.bleedMax). */
+export function useFullBleed(): boolean {
+  return useWindowDimensions().width <= layout.bleedMax;
 }
 
 export function Screen({ children }: { children: ReactNode }) {
@@ -100,8 +105,8 @@ export function ErrorText({ error }: { error: string | null | undefined }) {
 export { errorMessage } from "@/errors";
 
 const styles = StyleSheet.create({
-  screen: { flexGrow: 1, padding: 16 },
-  column: { width: "100%", maxWidth: 480, alignSelf: "center", gap: 12 },
+  screen: { flexGrow: 1, padding: layout.screenPad },
+  column: { width: "100%", maxWidth: layout.columnMax, alignSelf: "center", gap: 12 },
   title: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30, marginTop: 8 },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22 },
   big: { fontFamily: fonts.displayHeavy, fontSize: 36, lineHeight: 46, color: colors.fg },

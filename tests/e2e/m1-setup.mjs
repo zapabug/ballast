@@ -83,7 +83,7 @@ await page.getByRole("button", { name: "I wrote them down" }).filter({ visible: 
 await answerCheck(page, words);
 await passStack(page);
 console.log("ok  STK-03: setup asks for the monthly stack, prefilled €0");
-await page.getByRole("button", { name: "Charge" }).filter({ visible: true }).waitFor();
+await page.getByRole("button", { name: "Collect" }).filter({ visible: true }).waitFor();
 console.log("ok  M1-EC3: create → backup check → ready (lands on the POS)");
 await page.getByRole("button", { name: "Wallet" }).filter({ visible: true }).click();
 // PIN-03/PIN-04: the balance is behind the gate; a wrong PIN keeps it closed.
@@ -91,11 +91,12 @@ await page.getByText("Enter PIN").filter({ visible: true }).waitFor();
 await typePin(page, "000000");
 await page.getByText("Wrong PIN").filter({ visible: true }).waitFor();
 await typePin(page, PIN);
-await page.getByText("Wallet", { exact: true }).filter({ visible: true }).waitFor();
-console.log("ok  PIN-03/PIN-04/DES-21: the Wallet screen behind the gate; wrong PIN refused, right PIN opens");
-// DES-14: no Charge, Send or Receive sats on the Wallet screen.
-for (const gone of ["Charge (POS)", "Send", "Receive sats"]) assert.equal(await page.getByRole("button", { name: gone, exact: true }).filter({ visible: true }).count(), 0, `${gone} gone`);
-console.log("ok  DES-14: the Wallet screen has Cash out, Ledger and Settings only");
+await page.getByText("Balances", { exact: true }).filter({ visible: true }).waitFor();
+console.log("ok  PIN-03/PIN-04/DES-21: the Balances screen behind the gate (the POS's gear); wrong PIN refused, right PIN opens");
+// DES-14/DES-28: no Charge, Send or Receive sats; Withdraw, History and Settings.
+for (const gone of ["Charge (POS)", "Send", "Receive sats", "Cash out", "Ledger"]) assert.equal(await page.getByRole("button", { name: gone, exact: true }).filter({ visible: true }).count(), 0, `${gone} gone`);
+for (const there of ["Withdraw", "History", "Settings"]) await page.getByRole("button", { name: there, exact: true }).filter({ visible: true }).waitFor();
+console.log("ok  DES-14/DES-28: the Balances screen has Withdraw, History and Settings only");
 
 // Without an API key the home screen must say so, not show a balance.
 const homeText = await page.locator("body").innerText();
@@ -112,11 +113,11 @@ console.log(`ok  M1-EC7: seed not in storage or in ${requests.length} requests`)
 // --- reload: PIN-01, the wallet opens by itself straight into the POS ---
 // DES-14/DES-12: home is the POS; the header's back arrow returns to it.
 await page.getByRole("button", { name: "Back", exact: true }).filter({ visible: true }).click();
-await page.getByRole("button", { name: "Charge", exact: true }).filter({ visible: true }).waitFor();
+await page.getByRole("button", { name: "Collect", exact: true }).filter({ visible: true }).waitFor();
 assert.equal(await page.getByRole("button", { name: "Back", exact: true }).filter({ visible: true }).count(), 0, "DES-12: no back arrow on the POS");
-console.log("ok  DES-12: back from the Wallet ends at the POS, which has no back arrow");
+console.log("ok  DES-12/DES-24: back from Balances ends at the POS, which has no header and no back arrow");
 await page.reload();
-await page.getByRole("button", { name: "Charge", exact: true }).filter({ visible: true }).waitFor();
+await page.getByRole("button", { name: "Collect", exact: true }).filter({ visible: true }).waitFor();
 console.log("ok  PIN-01: reload opens straight into the POS with no PIN");
 
 // PIN-03 / PIN-07 / STB-07: settings sits behind the gate, and so do the backup words.
@@ -163,7 +164,7 @@ await pageB.goto(base);
 await passKeyScreen(pageB);
 await restoreWallet(pageB, phrase, PIN);
 await passStack(pageB);
-await pageB.getByRole("button", { name: "Charge" }).filter({ visible: true }).waitFor();
+await pageB.getByRole("button", { name: "Collect" }).filter({ visible: true }).waitFor();
 console.log("ok  M1-EC6 (UI part): restore goes straight to the POS; balance match needs the API key");
 
 

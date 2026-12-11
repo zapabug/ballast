@@ -24,6 +24,7 @@ import { useNow } from "@/ui/useNow";
 import { useReadyGuard } from "@/ui/useReadyWallet";
 import { convertAllToSatsWhenLeavesFree, sendWhenLeavesFree } from "@/wallet/leaves";
 import { AdminGate } from "@/ui/AdminGate";
+import { ScanButton } from "@/ui/ScanButton";
 import { useConversionHold } from "@/ui/useConversionHold";
 import { SentView } from "@/ui/PaymentMotion";
 import { cashoutBack, type CashoutStep } from "@/ui/backRules";
@@ -153,7 +154,7 @@ function CashOutInner() {
     }
     return (
       <Screen>
-        <Title>{rec?.status === "failed" ? "Cash-out failed" : "Cash-out pending"}</Title>
+        <Title>{rec?.status === "failed" ? "Withdrawal failed" : "Withdrawal pending"}</Title>
         {rec ? <Big>{`€${formatEur(rec.amount_eur_cents)}`}</Big> : null}
         {rec ? <Body tone="muted">{`${rec.amount_sats.toLocaleString("en")} sats to ${rec.target_label}`}</Body> : null}
         {rec?.status === "failed" ? <ErrorText error={rec.error} /> : null}
@@ -206,7 +207,7 @@ function CashOutInner() {
       });
     return (
       <Screen>
-        <Title>Confirm cash-out</Title>
+        <Title>Confirm withdrawal</Title>
         <Big>{`€${formatEur(satsToEurCents(prepared.amountSats, rate.eurPerBtc))}`}</Big>
         <Body>{`${prepared.amountSats.toLocaleString("en")} sats to ${pt.kind === "lnurl" ? pt.display : targetLabel({ kind: "bolt11", bolt11: pt.bolt11 }, savedName)}`}</Body>
         <Body>{`Network fee: ${prepared.feeSats.toLocaleString("en")} sats (≈ €${formatEur(satsToEurCents(prepared.feeSats, rate.eurPerBtc))})`}</Body>
@@ -276,7 +277,7 @@ function CashOutInner() {
     const allText = unit === "sats" ? String(allSats) : fresh ? formatEur(satsToEurCents(allSats, rate.eurPerBtc)) : "";
     return (
       <Screen>
-        <Title>Cash out</Title>
+        <Title>Withdraw</Title>
         <Body>{target.kind === "lnurl" ? target.display : targetLabel({ kind: "bolt11", bolt11: target.bolt11 }, savedName)}</Body>
         {fixed !== undefined ? (
           <>
@@ -350,27 +351,43 @@ function CashOutInner() {
   }
 
   // --- target (CSH-01, CSH-06, CSH-07) ---
-  const choose = (text: string, name?: string) =>
+  const choose = (text: string, name?: string, scanned = false) =>
     run(async () => {
       const t = await wallet.parseTarget(text);
-      if (t.kind === "unsupported") throw new Error("Paste a Lightning invoice or a Lightning address.");
+      if (t.kind === "unsupported")
+        throw new Error(scanned ? "That code isn't a Lightning invoice or address." : "Paste a Lightning invoice or a Lightning address.");
       setSavedName(name);
       setTarget(t);
     });
 
   return (
     <Screen>
-      <Title>Cash out</Title>
-      <Body tone="muted">Get a Lightning invoice or Lightning address from your own exchange or offramp account, and paste it here.</Body>
+      <Title>Withdraw</Title>
+      <Body tone="muted">Get a Lightning invoice or Lightning address from your own exchange or offramp account, then paste it or scan its QR code.</Body>
       <Field label="Lightning invoice or address" value={input} onChangeText={setInput} autoCapitalize="none" autoCorrect={false} multiline />
-      <Button
-        kind="plain"
-        label="Paste"
-        onPress={async () => {
-          const text = (await Clipboard.getStringAsync()).trim();
-          if (text) setInput(text);
-        }}
-      />
+      {/* DES-17 Paste and DES-30 Scan, side by side. A scan goes straight on, as Continue does. */}
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Button
+            kind="plain"
+            label="Paste"
+            onPress={async () => {
+              const text = (await Clipboard.getStringAsync()).trim();
+              if (text) setInput(text);
+            }}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <ScanButton
+            disabled={busy}
+            onError={setError}
+            onScan={(text) => {
+              setInput(text);
+              void choose(text, undefined, true);
+            }}
+          />
+        </View>
+      </View>
       <ErrorText error={error} />
       <Button label="Continue" busy={busy} disabled={!input.trim()} onPress={() => choose(input)} />
       {saved.length ? <Title>Saved</Title> : null}

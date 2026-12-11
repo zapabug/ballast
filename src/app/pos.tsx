@@ -1,9 +1,12 @@
 // The POS (docs/03): EUR keypad → invoice QR → paid. Shows no balance (POS-10). The till's look,
-// the Paid animation and back on each view are feat-design-pass (DES-04, DES-09, DES-12); the
-// business name sits in the header (DES-07, which replaces JW-02a's line on this screen).
+// the Paid animation and back on each view are feat-design-pass (DES-04, DES-09, DES-12). The POS
+// has no header: on a phone the till is the whole screen, and the business name and the gear to
+// the Wallet sit in its display (DES-07, zapa 2026-12-11).
 import { useCallback, useEffect, useState } from "react";
-import { BackHandler, Vibration } from "react-native";
+import { BackHandler, Vibration, View } from "react-native";
 import { Redirect, router, useIsFocused } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useWallet } from "@/state/WalletContext";
 import { useLedger } from "@/state/LedgerContext";
 import { useReadyGuard } from "@/ui/useReadyWallet";
@@ -11,12 +14,13 @@ import { useEurRate } from "@/rates/useEurRate";
 import { rateIsFresh } from "@/rates/fresh";
 import { eurCentsToSats, formatEur, keypadToCents } from "@/pos/convert";
 import { LABEL_MAX_CHARS, MIN_CHARGE_EUR_CENTS, PAID_VIBRATION_MS } from "@/config/numbers";
-import { Till } from "@/ui/Till";
+import { Till, type StatusTone } from "@/ui/Till";
 import { PaidView } from "@/ui/PaymentMotion";
 import { InvoiceQr } from "@/ui/InvoiceQr";
 import { posBack, type PosView } from "@/ui/backRules";
 import { useNow } from "@/ui/useNow";
-import { Body, Button, ErrorText, Field, Screen, Title, errorMessage } from "@/ui/kit";
+import { Body, Button, Screen, Title, errorMessage, useFullBleed } from "@/ui/kit";
+import { colors } from "@/ui/theme";
 
 export default function Pos() {
   const guard = useReadyGuard();
@@ -29,6 +33,8 @@ export default function Pos() {
   const [open, setOpen] = useState<{ saleId: string; bolt11: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const bleed = useFullBleed();
+  const insets = useSafeAreaInsets();
 
   const sale = open ? sales.find((s) => s.sale_id === open.saleId) : undefined;
   const view: PosView = !open || !sale ? "keypad" : sale.status === "invoiced" ? "invoice" : "done";
@@ -89,6 +95,7 @@ export default function Pos() {
     if (sale.status === "paid") {
       return (
         <Screen>
+          <View style={{ height: insets.top }} />
           <PaidView amount={`€${formatEur(sale.amount_eur_cents)}`} detail={sale.label || null}>
             <Button label="New sale" onPress={newSale} />
           </PaidView>
@@ -98,6 +105,7 @@ export default function Pos() {
     if (sale.status === "expired" || sale.status === "cancelled") {
       return (
         <Screen>
+          <View style={{ height: insets.top }} />
           <Title>{sale.status === "expired" ? "Invoice expired" : "Cancelled"}</Title>
           <Body tone="muted">{title}</Body>
           <Button label="New sale" onPress={newSale} />
@@ -107,6 +115,7 @@ export default function Pos() {
     const left = Math.max(0, sale.expires_at - Math.floor(now / 1000));
     return (
       <Screen>
+        <View style={{ height: insets.top }} />
         <Title>{title}</Title>
         <Body tone="muted">{`${sale.sats.toLocaleString("en")} sats`}</Body>
         <InvoiceQr bolt11={open.bolt11} />
@@ -116,30 +125,45 @@ export default function Pos() {
     );
   }
 
-  return (
-    <Screen>
-      <Till
-        amount={`€${formatEur(cents)}`}
-        satsLine={fresh && cents > 0 ? `${eurCentsToSats(cents, rate.eurPerBtc).toLocaleString("en")} sats` : ""}
-        digits={digits}
-        onDigits={setDigits}
-        chargeLabel={cents > 0 ? `Charge €${formatEur(cents)}` : "Charge"}
-        onCharge={doCharge}
-        chargeBusy={busy}
-        chargeDisabled={!connected || !fresh || cents < MIN_CHARGE_EUR_CENTS}
-      />
-      {cents > 0 && cents < MIN_CHARGE_EUR_CENTS ? <Body tone="muted">{`Smallest charge is €${formatEur(MIN_CHARGE_EUR_CENTS)}.`}</Body> : null}
-      <Field label="Item (optional)" value={label} onChangeText={(t) => setLabel(t.slice(0, LABEL_MAX_CHARS))} maxLength={LABEL_MAX_CHARS} />
-      {!connected ? (
-        <ErrorText error={connectError ? `Can't connect: ${connectError}` : "Connecting…"} />
-      ) : !fresh ? (
-        <>
-          <ErrorText error={`No current rate${rateError ? ` (${rateError})` : ""}`} />
-          <Button kind="plain" label="Retry rate" onPress={() => void refresh()} />
-        </>
-      ) : null}
-      <ErrorText error={error} />
-      <Button kind="plain" label="Wallet" onPress={() => router.push("/home")} />
-    </Screen>
+  // One line in the display: what stops Collect, else the sats.
+  const sats = fresh && cents > 0 ? `${eurCentsToSats(cents, rate.eurPerBtc).toLocaleString("en")} sats` : "";
+  const line: { text: string; tone: StatusTone; retry?: boolean } = !connected
+    ? connectError
+      ? { text: `Can't connect: ${connectError}`, tone: "bad" }
+      : { text: "Connecting…", tone: "muted" }
+    : !fresh
+      ? { text: `No current rate${rateError ? ` (${rateError})` : ""}. Tap to retry.`, tone: "bad", retry: true }
+      : error
+        ? { text: error, tone: "bad" }
+        : cents > 0 && cents < MIN_CHARGE_EUR_CENTS
+          ? { text: `Smallest amount is €${formatEur(MIN_CHARGE_EUR_CENTS)}.`, tone: "muted" }
+          : { text: sats, tone: "muted" };
+
+  const tillView = (
+    <Till
+      amount={`€${formatEur(cents)}`}
+      status={line.text}
+      statusTone={line.tone}
+      onStatusPress={line.retry ? () => void refresh() : undefined}
+      digits={digits}
+      onDigits={setDigits}
+      description={label}
+      onDescription={setLabel}
+      descriptionMax={LABEL_MAX_CHARS}
+      collectLabel={cents > 0 ? `Collect €${formatEur(cents)}` : "Collect"}
+      onCollect={doCharge}
+      collectBusy={busy}
+      collectDisabled={!connected || !fresh || cents < MIN_CHARGE_EUR_CENTS}
+      onWallet={() => router.push("/home")}
+    />
+  );
+  // On a phone the till is the whole screen; its top is orange, so the status bar's icons are dark.
+  return bleed ? (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      {focused ? <StatusBar style="dark" /> : null}
+      {tillView}
+    </View>
+  ) : (
+    <Screen>{tillView}</Screen>
   );
 }

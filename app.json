@@ -41,6 +41,13 @@
           "imageWidth": 92,
           "resizeMode": "contain"
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
       ]
     ],
     "experiments": {

@@ -12,8 +12,6 @@ export const colors = {
   /** The brandmark's deep orange; text on it is black (white on it is 2.6:1). */
   accent: "#FE7D04",
   accentLight: "#FEA70B",
-  /** The business name's pill outline (DES-07). */
-  accentLine: "#5a3a14",
   onAccent: "#000000",
   ink: "#000000",
   warn: "#ffb35c",
@@ -27,7 +25,7 @@ export const colors = {
   qrCard: "#ffffff",
 } as const;
 
-/** DES-04: the till's orange body, its dark amount window, and the domed keys. */
+/** DES-04: the till's orange body, its dark display, the domed keys and Collect. */
 export const till = {
   bodyTop: "#FFC24D",
   bodyMid: "#FEA70B",
@@ -41,10 +39,16 @@ export const till = {
   fnKey: "#ffd9a8",
   fnKeyEdge: "#e8a256",
   keyText: "#141414",
-  chargeTop: "#4a4a4a",
-  chargeBottom: "#0e0e0e",
-  chargeText: "#ffffff",
+  collectTop: "#4a4a4a",
+  collectBottom: "#0e0e0e",
+  collectText: "#ffffff",
 } as const;
+
+/**
+ * The screen's side padding and the column's widest. At or below `bleedMax` (a phone), boxes run
+ * edge to edge: the phone's own screen is rounded, so a rounded box reads as a box in a box (zapa).
+ */
+export const layout = { screenPad: 16, columnMax: 480, bleedMax: 480 + 2 * 16 } as const;
 
 /** DES-03: Jukestr's fonts, one family name per weight (static TTFs in assets/fonts). */
 export const fonts = {
@@ -67,13 +71,19 @@ export const TEXT_PAIRS: readonly (readonly [name: string, text: string, backgro
   ["bad", colors.bad, colors.bg],
   ["good", colors.good, colors.bg],
   ["wordmark", colors.wordmark, colors.bg],
-  ["business name", colors.accentLight, colors.surface],
+  ["business name in the header", colors.accentLight, colors.bg],
+  ["business name in the display", colors.accentLight, till.windowTop],
   ["primary button", colors.onAccent, colors.accent],
   ["danger button", colors.onAccent, colors.bad],
   ["disabled button", colors.disabledFg, colors.disabledBg],
   ["till key", till.keyText, till.keyEdge],
   ["till function key", till.keyText, till.fnKeyEdge],
-  ["Charge", till.chargeText, till.chargeTop],
+  ["Collect", till.collectText, till.collectTop],
   ["amount window", colors.fg, till.windowTop],
   ["sats line", colors.muted, till.windowTop],
+  ["status line, bad", colors.bad, till.windowTop],
+  ["status line, warn", colors.warn, till.windowTop],
+  ["description", colors.fg, till.windowTop],
+  ["description hint", colors.muted, till.windowTop],
+  ["description hint's /", colors.accentLight, till.windowTop],
 ];

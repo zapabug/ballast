@@ -1,5 +1,7 @@
-// DES-07: the business name in the centre of the header. One tap copies the full address and
-// it reads "Copied ✓" for NUM-23; nothing opens (zapa). With no address saved, nothing shows.
+// DES-07: the business name, in the till's display on the POS and in the centre of the header
+// elsewhere. Orange capitals with no pill round it (zapa 2026-12-11). One tap copies the full
+// address and it reads "Copied ✓" for NUM-23; nothing opens (zapa). With no address saved,
+// nothing shows.
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import * as Clipboard from "expo-clipboard";
@@ -22,7 +24,8 @@ function useSavedAddress(): string | null {
   return address;
 }
 
-export function BusinessName() {
+/** "h3": a small heading centred under the header's bar (zapa 2026-12-11); "inline": in the till. */
+export function BusinessName({ variant = "inline" }: { variant?: "inline" | "h3" }) {
   const address = useSavedAddress();
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -34,16 +37,16 @@ export function BusinessName() {
   if (!address || !name) return null;
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={variant === "h3" ? "header" : "button"}
       accessibilityLabel={`${name}. Copies ${address}`}
       hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
       onPress={async () => {
         await Clipboard.setStringAsync(address);
         setCopied(true);
       }}
-      style={({ pressed }) => [styles.pill, copied ? styles.copied : null, pressed ? { opacity: 0.8 } : null]}
+      style={({ pressed }) => [styles.tap, variant === "h3" ? styles.tapH3 : null, pressed ? { opacity: 0.7 } : null]}
     >
-      <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.text, copied ? { color: colors.good } : null]}>
+      <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.text, variant === "h3" ? styles.h3 : null, copied ? styles.copied : null]}>
         {copied ? "Copied ✓" : name}
       </Text>
     </Pressable>
@@ -52,8 +55,17 @@ export function BusinessName() {
 
 const styles = StyleSheet.create({
   // 36 px tall plus the hit slop: a 48 px touch area.
-  pill: { maxWidth: 190, height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accentLine },
-  copied: { borderColor: colors.good },
-  // DES-07: the business name in the brandmark's light orange (zapa).
-  text: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.accentLight },
+  tap: { maxWidth: 200, height: 36, paddingHorizontal: 4, justifyContent: "center" },
+  // DES-07: the business name in the brandmark's light orange, in capitals (zapa). A 3D edge was
+  // tried and taken off (zapa: it read blurry).
+  text: {
+    fontFamily: fonts.displaySemi,
+    fontSize: 12.5,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: colors.accentLight,
+  },
+  tapH3: { maxWidth: 320, height: 30 },
+  h3: { fontSize: 13.5, letterSpacing: 1.3 },
+  copied: { color: colors.good },
 });

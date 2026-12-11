@@ -42,7 +42,10 @@ export default function RootLayout() {
               header: ({ navigation, back }) => <Header canGoBack={!!back} onBack={() => navigation.goBack()} />,
               contentStyle: { backgroundColor: colors.bg },
             }}
-          />
+          >
+            {/* The POS has no header: the till is the whole screen (zapa 2026-12-11). */}
+            <Stack.Screen name="pos" options={{ headerShown: false }} />
+          </Stack>
           {/* DES-08: over the first screen, once per start. */}
           <Opening />
         </View>

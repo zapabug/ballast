@@ -75,10 +75,10 @@ function LedgerInner() {
 
   return (
     <Screen>
-      <Title>Ledger</Title>
+      <Title>History</Title>
       {cashoutId ? (
         <>
-          <Body>{`Sales in cash-out ${cashoutId.slice(0, 8)}`}</Body>
+          <Body>{`Sales in withdrawal ${cashoutId.slice(0, 8)}`}</Body>
           <Button kind="plain" label="Back to days" onPress={() => setCashoutId(null)} />
         </>
       ) : (
@@ -92,8 +92,8 @@ function LedgerInner() {
       {total ? <Body>{`${total.count} paid, €${formatEur(total.eurCents)}`}</Body> : null}
       {shown.length === 0 ? <Body tone="muted">No sales.</Body> : shown.map((s) => <SaleLine key={s.sale_id} s={s} />)}
 
-      <Title>Cash-outs</Title>
-      {cashouts.length === 0 ? <Body tone="muted">No cash-outs yet.</Body> : null}
+      <Title>Withdrawals</Title>
+      {cashouts.length === 0 ? <Body tone="muted">No withdrawals yet.</Body> : null}
       {cashouts.map((co) => {
         const check = cashoutCheck(co, sales);
         return (

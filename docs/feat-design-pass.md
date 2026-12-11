@@ -234,12 +234,65 @@ findings that weren't fixed with the audit fixes.
   - **Once saved:** the business name, the full address and **Copy**, with "Customers can pay
     this address from any Lightning wallet. Breez hosts it; payments go into this wallet."
 
+## Part G — The 2026-12-11 pass, with zapa at the screen
+
+zapa read `~/Projects/zapa-design.md` (how he judges a design) against the web build while it ran,
+and picked design **B, "one till"**, from a side-by-side mock-up. These replace the parts of
+DES-04, DES-06, DES-07, DES-08 and DES-14 to DES-16 they touch.
+
+- **DES-23 Boxes run edge to edge on a phone.** The phone's own screen is rounded, so a rounded
+  box inside it reads as a box in a box *(zapa)*. At or below 512 px wide (a 480 px column plus
+  its padding), a box runs off both sides with square corners. Wider screens keep the rounded
+  box.
+- **DES-24 The POS is one till** *(zapa: design B)*:
+  - No header. On a phone the orange body is the whole screen, from the top edge down, and the
+    status bar's icons are dark on it.
+  - Its dark display holds, from the top: the business name, centred, and a hollow gear on the
+    right that opens the Balances screen (it replaces the **Wallet** button); the amount; one
+    line with the sats, or with what stops Collect ("Connecting…", "No current rate. Tap to
+    retry.", "Smallest amount is €0.10.", an error); and the description.
+  - The description has no box. Empty, it reads "Description" with a "/" before it that blinks
+    (NUM-24) as a hint to type. The **Item (optional)** field below the till goes.
+  - The keys share the height that is left, so the keypad fills the screen down to **Collect**.
+  - The gear has no socket round it; the gear itself has a subtle shadow *(zapa)*.
+  - **Charge** is renamed **Collect** *(zapa: "more friendly")*; it keeps the brandmark.
+- **DES-25 The wordmark** is shown on every screen but the POS *(zapa: remove it from the
+  home screen)*. Like letters in a written word, "allast" sits on the B's line (1.5 px below the
+  B's baseline at the header's size, by zapa's eye), leans with the B (10.6°, the slant of the
+  B's bars) and sits 0.5 px into the B.
+- **DES-26 The business name** is orange capitals in Unbounded with no pill round it. A 3D edge
+  was tried and taken off *(zapa: it read blurry)*. In the till it sits in the display; on every
+  other screen it is a small heading centred under the header's bar. A tap still copies the
+  address (DES-07).
+- **DES-27 The opening** plays in the centre and fades where it is, as the POS has no wordmark to
+  fly to. It takes twice as long as before (NUM-20) *(zapa)*.
+- **DES-28 Names on screen** *(zapa)*:
+  - the screen behind the gear is **Balances** (was Wallet);
+  - **Cash out** is **Withdraw** (its screen, "Confirm withdrawal", "Withdrawal pending",
+    "Withdrawal failed");
+  - **Ledger** is **History**, and its "Cash-outs" are **Withdrawals**;
+  - the exported CSV files and their columns keep their names (LED-04..06).
+- **DES-29 Balances** shows the sats line only when it differs from the stack, so the same
+  number isn't shown twice, and the stack line has a honey pot: "🍯 Stack: 16,700 sats ≈ €7.28"
+  *(zapa asked for a piggy bank or a honey pot; Unicode has no piggy bank)*. Settings keeps its
+  stack line as it is *(zapa)*.
+- **DES-30 Scan on Withdraw** *(zapa: "withdraw needs a scan button")*. A **Scan** button sits
+  beside **Paste**. It reads a QR code with what Paste takes: a Lightning invoice, a Lightning
+  address, or either as a `lightning:` link. A scan goes straight on as **Continue** does; the
+  amount and confirm steps still come before anything is sent. A code that is neither says
+  "That code isn't a Lightning invoice or address."
+  - Android: Google's code scanner (expo-camera's `launchScanner`), which closes itself after
+    one scan. The web build scans in a camera view over the screen, with **Cancel**.
+  - The camera is used only while scanning. Ballast never records sound, so the microphone
+    permission is left out.
+
 ## Numbers
 
-- **NUM-20** Opening animation: at most 1.2 s (DES-08). PROPOSED.
+- **NUM-20** Opening animation: at most 2.4 s (DES-08; zapa 2026-12-11: twice as slow as the first 1.2 s). PROPOSED.
 - **NUM-21** Paid and Sent animations: at most 0.9 s each (DES-09, DES-10). PROPOSED.
 - **NUM-22** Tick vibration on a POS key, on Android: 10 ms (DES-11). PROPOSED.
 - **NUM-23** How long the business name reads "Copied ✓" after a tap: 1.5 s (DES-07). PROPOSED.
+- **NUM-24** Blink of the "/" after the description's placeholder: 530 ms on, 530 ms off, like a text caret (DES-04). PROPOSED.
 - LIM-08 (200 ms when a sale is paid) now applies on Android too.
 
 ## Not in this feat
@@ -288,9 +341,16 @@ findings that weren't fixed with the audit fixes.
 
 - **JW-02, JW-03:** no Just Works wording in the app. The address is set up as the business name
   (DES-22).
-- **JW-02a:** the address shows as the business name in the header on every POS screen, the
-  invoice and Paid screens included. Tapping it copies the address. The muted line above
+- **JW-02a:** the address shows as the business name in the till's display on the POS and under
+  the header bar elsewhere (DES-24, DES-26). Tapping it copies the address. The muted line above
   **Wallet** goes (DES-07).
+- **KEY-05:** the web build still asks the browser to keep its storage, but the warning "This
+  browser may delete your wallet…" is no longer shown *(zapa 2026-12-11: the merchant has
+  already backed up the 12 words at setup)*.
+- **POS-02:** the item label is the till's **Description** (DES-24), still at most
+  LABEL_MAX_CHARS.
+- **docs/03 and docs/08:** **Charge** reads **Collect** on screen (DES-24); "Cash out" reads
+  Withdraw and "Ledger" reads History (DES-28). The spec's own words stay as they are.
 - **STK-11:** Send is gone, so nothing pays "from sats first" any more. Every payment out is a
   cash-out, which pays from USD first (STK-09, STK-10). In STK-05, STK-16 and STK-17, "Send"
   no longer applies.

@@ -76,10 +76,11 @@
 | NUM-17 | Monthly stack | the EUR value of payments kept as sats each month; set at setup, prefilled €0 (0 = everything stable), changeable in Settings (feat-stack, STK-03) | settled (zapa 2026-12-10) |
 | NUM-18 | Conversion retry after a failure | 30 s, doubling, at most 1 h; the first failure in a row isn't shown, from the second it is (feat-stack, STK-07) | retry PROPOSED (Breez's own schedule); quiet first failure settled (zapa 2026-12-10) |
 | NUM-19 | Longest wait for Breez's leaf reorganizing before a payment or a conversion | 60 s from when it started, then pay or convert anyway (feat-stack, STK-16, STK-17) | PROPOSED |
-| NUM-20 | Opening animation | at most 1.2 s (feat-design-pass, DES-08) | PROPOSED |
+| NUM-20 | Opening animation | at most 2.4 s (feat-design-pass, DES-08; zapa 2026-12-11: twice as slow) | PROPOSED |
 | NUM-21 | Paid and Sent animations | at most 0.9 s each (feat-design-pass, DES-09, DES-10) | PROPOSED |
 | NUM-22 | Tick vibration on a POS key (Android) | 10 ms (feat-design-pass, DES-11) | PROPOSED |
 | NUM-23 | Business name reads "Copied ✓" after a tap | 1.5 s (feat-design-pass, DES-07) | PROPOSED |
+| NUM-24 | Blink of the "/" after the description's placeholder | 530 ms on, 530 ms off (feat-design-pass, DES-04) | PROPOSED |
 
 ## Implementation limits
 

@@ -37,7 +37,7 @@ await v(page.getByRole("button", { name: "Save" })).click();
 await v(page.getByRole("button", { name: "Wallet" })).click();
 // PIN-03: the ledger sits behind the gate; one PIN opens it for the session.
 await typePin(page, PIN);
-await v(page.getByRole("button", { name: "Ledger" })).click();
+await v(page.getByRole("button", { name: "History" })).click(); // DES-28: Ledger reads History
 await v(page.getByText("No sales.")).waitFor();
 console.log("ok  LED-03: ledger opens on today, empty");
 

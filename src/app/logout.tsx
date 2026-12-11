@@ -42,7 +42,7 @@ function LogoutInner() {
     return (
       <Screen>
         <Title tone="bad">Log out</Title>
-        <Body>Log out removes this wallet from this device: the 12 words, the PIN, the sales ledger, every setting, and Breez’s wallet data here.</Body>
+        <Body>Log out removes this wallet from this device: the 12 words, the PIN, the sales history, every setting, and Breez’s wallet data here.</Body>
         <Body tone="bad">Your money stays with your 12 words. Without them it is gone for good.</Body>
         <Button kind="dangerPlain" label="I have my 12 words" onPress={() => setStep("check")} />
         <Button kind="plain" label="Cancel" onPress={cancel} />
@@ -98,7 +98,7 @@ function LogoutInner() {
     return (
       <Screen>
         <Title>Keep your sales</Title>
-        <Body>The sales ledger is deleted with the wallet. Export it first for your accountant.</Body>
+        <Body>The sales history is deleted with the wallet. Export it first for your accountant.</Body>
         <Button kind={exported ? "plain" : "primary"} label={exported ? "Exported" : "Export CSV"} onPress={exportAll} />
         <ErrorText error={error} />
         <Button kind="plain" label={exported ? "Continue" : "Skip"} onPress={() => setStep("confirm")} />

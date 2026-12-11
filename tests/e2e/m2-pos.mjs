@@ -35,14 +35,14 @@ await page.goto(base);
 await passKeyScreen(page);
 await restoreWallet(page, generateMnemonic(wordlist, 128), PIN);
 await passStack(page);
-const charge = visible(page.getByRole("button", { name: "Charge" }));
+const charge = visible(page.getByRole("button", { name: "Collect" })); // DES-24: Charge reads Collect
 await charge.waitFor();
 
 const key = async (k) => visible(page.getByRole("button", { name: k, exact: true })).click();
 for (const k of ["0", "5"]) await key(k);
 await visible(page.getByText("€0.05", { exact: true })).waitFor();
 console.log("ok  POS-01: keypad fills from the right (0, 5 → €0.05; a leading 0 is ignored)");
-await visible(page.getByText("Smallest charge is €0.10.")).waitFor();
+await visible(page.getByText("Smallest amount is €0.10.")).waitFor();
 console.log("ok  NUM-06: below €0.10 shows the smallest-charge note");
 await key("0");
 await visible(page.getByText("€0.50", { exact: true })).waitFor();

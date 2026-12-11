@@ -1,5 +1,6 @@
-// DES-06: the same dark header on every screen: a back arrow (not on the POS), the Ballast
-// wordmark top left as it is, and the business name in the centre (DES-07).
+// DES-06: the same dark header on every screen but the POS (which has none): a back arrow and the
+// Ballast wordmark top left as it is, then the business name as a small heading on its own line,
+// centred under the bar (DES-07, zapa 2026-12-11).
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -22,8 +23,9 @@ export function Header({ canGoBack, onBack }: { canGoBack: boolean; onBack: () =
           ) : null}
           <Wordmark size={17} />
         </View>
-        <BusinessName />
-        <View style={styles.side} />
+      </View>
+      <View style={styles.under}>
+        <BusinessName variant="h3" />
       </View>
     </View>
   );
@@ -34,4 +36,5 @@ const styles = StyleSheet.create({
   row: { height: 56, flexDirection: "row", alignItems: "center", paddingHorizontal: 12 },
   side: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6 },
   back: { width: 36, height: 40, alignItems: "center", justifyContent: "center", marginLeft: -6 },
+  under: { alignItems: "center", paddingBottom: 6, marginTop: -4 },
 });

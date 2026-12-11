@@ -7,14 +7,19 @@ import { KEYPAD_MAX_DIGITS, KEY_TICK_MS } from "@/config/numbers";
 import { fonts, till } from "./theme";
 import { useReduceMotion } from "./motion";
 
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"] as const;
-type Key = (typeof KEYS)[number];
+const ROWS = [
+  ["1", "2", "3"],
+  ["4", "5", "6"],
+  ["7", "8", "9"],
+  ["C", "0", "⌫"],
+] as const;
+type Key = (typeof ROWS)[number][number];
 
 function tick() {
   if (Platform.OS === "android") Vibration.vibrate(KEY_TICK_MS);
 }
 
-export function DomeKey({ label, fn, onPress, accessibilityLabel }: { label: Key; fn?: boolean; onPress: () => void; accessibilityLabel?: string }) {
+export function DomeKey({ label, fn, fill, onPress, accessibilityLabel }: { label: Key; fn?: boolean; fill?: boolean; onPress: () => void; accessibilityLabel?: string }) {
   const still = useReduceMotion();
   return (
     <Pressable
@@ -24,6 +29,7 @@ export function DomeKey({ label, fn, onPress, accessibilityLabel }: { label: Key
       onPress={onPress}
       style={({ pressed }) => [
         styles.key,
+        fill ? styles.keyFill : styles.keyFixed,
         { backgroundImage: `radial-gradient(circle at 35% 28%, #ffffff 0%, ${fn ? till.fnKey : till.key} 34%, ${fn ? till.fnKeyEdge : till.keyEdge} 100%)` },
         pressed ? (still ? styles.keyDim : styles.keySunk) : styles.keyUp,
       ]}
@@ -40,25 +46,48 @@ export function DomeKey({ label, fn, onPress, accessibilityLabel }: { label: Key
   );
 }
 
-/** `pin`: digits only, and a leading 0 is a digit like any other. */
-export function Keypad({ digits, onChange, max = KEYPAD_MAX_DIGITS, pin = false }: { digits: string; onChange: (d: string) => void; max?: number; pin?: boolean }) {
+/**
+ * `pin`: digits only, and a leading 0 is a digit like any other. `fill`: the rows share the
+ * height the keypad is given (the POS till on a phone, zapa 2026-12-11); else each key is 62 px.
+ */
+export function Keypad({
+  digits,
+  onChange,
+  max = KEYPAD_MAX_DIGITS,
+  pin = false,
+  fill = false,
+}: {
+  digits: string;
+  onChange: (d: string) => void;
+  max?: number;
+  pin?: boolean;
+  fill?: boolean;
+}) {
   const press = (k: Key) => {
     if (k === "C") onChange("");
     else if (k === "⌫") onChange(digits.slice(0, -1));
     else if (digits.length < max && (pin || !(digits === "" && k === "0"))) onChange(digits + k);
   };
   return (
-    <View style={styles.grid}>
-      {KEYS.map((k) => (
-        <DomeKey key={k} label={k} fn={k === "C" || k === "⌫"} accessibilityLabel={k === "⌫" ? "Delete" : k === "C" ? "Clear" : k} onPress={() => press(k)} />
+    <View style={[styles.grid, fill ? styles.fill : null]}>
+      {ROWS.map((row) => (
+        <View key={row[0]} style={[styles.row, fill ? styles.fill : null]}>
+          {row.map((k) => (
+            <DomeKey key={k} label={k} fill={fill} fn={k === "C" || k === "⌫"} accessibilityLabel={k === "⌫" ? "Delete" : k === "C" ? "Clear" : k} onPress={() => press(k)} />
+          ))}
+        </View>
       ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
-  key: { width: "31.5%", height: 62, borderWidth: 2.5, borderColor: till.keyText, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  grid: { gap: 10 },
+  row: { flexDirection: "row", gap: 10 },
+  fill: { flex: 1, minHeight: 0 },
+  key: { flex: 1, borderWidth: 2.5, borderColor: till.keyText, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  keyFixed: { height: 62 },
+  keyFill: { minHeight: 52 },
   keyUp: { boxShadow: "0px 4px 0px #000000, inset 0px -3px 4px rgba(0, 0, 0, 0.2)" },
   keySunk: { boxShadow: "0px 1px 0px #000000, inset 0px -2px 3px rgba(0, 0, 0, 0.2)", transform: [{ translateY: 3 }] },
   keyDim: { boxShadow: "0px 4px 0px #000000", opacity: 0.75 },
