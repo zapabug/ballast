@@ -18,6 +18,8 @@ Nobody else holds it, there's no account, and Ballast charges no fee.
 
 > **Status:** early and not yet tested with real customers.
 
+Android: install **Ballast** from [Zapstore](https://zapstore.dev) (package `zapabug.ballast`).
+
 *** at your own risk.***
 
 Checks:

@@ -1,0 +1,32 @@
+# Zapstore listing for Ballast (docs/feat-zapstore.md). Published with zsp through zapa's bunker;
+# no keys in this file. Build the release APK, run scripts/sign-release.sh, then `zsp check` and
+# `zsp publish`.
+repository: https://github.com/zapabug/ballast
+name: Ballast
+summary: A free bitcoin point-of-sale for shops. Customers pay over Lightning; you keep dollars, or stack sats.
+description: |
+  Ballast is a till for shops that want to take bitcoin over Lightning without holding bitcoin's
+  price swings.
+
+  - Type the price in euros, tap Collect, and the customer scans a QR code and pays in sats.
+  - The money is kept as a US-dollar stable balance (USDB), so its value doesn't move with
+    bitcoin. If you want, part of each month's payments is kept as bitcoin first: a monthly
+    stack you choose in euros.
+  - Withdraw pays any Lightning invoice or address, such as your exchange's, to cash out to
+    your bank. Auto-withdraw can send your sats to your own bitcoin address.
+  - Every sale is a line in History, which exports a CSV for your accountant.
+
+  Self-custodial: your money is controlled by 12 words that only you hold. No account, no
+  server of ours, and no fee. Built on the Breez SDK.
+
+  Early release: try it with small amounts only.
+tags:
+  - bitcoin
+  - lightning
+  - wallet
+  - point-of-sale
+  - business
+icon: ./assets/icon.png
+release_notes: ./CHANGELOG.md
+# The signed APK (scripts/sign-release.sh writes it); `zsp check` verifies it.
+release_source: ./android/app/build/outputs/apk/release/app-release-signed.apk

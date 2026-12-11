@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.1.0 — 2026-12-11
+
+The first release on Zapstore. Early: try it with small amounts only.
+
+- A euro till: type a price, tap **Collect**, and the customer scans a Lightning QR code.
+- Payments are kept as a US-dollar stable balance (USDB). If you want, part of each month's
+  payments is kept as bitcoin first: a monthly stack you choose in euros.
+- **Withdraw** pays any Lightning invoice or address, such as your exchange's, to cash out.
+- **Auto-withdraw** sends all your sats to your own bitcoin address once they reach an amount you
+  set in euros.
+- **History** lists every sale and withdrawal and exports a CSV for your accountant.
+- Self-custodial: 12 words only you hold. A PIN guards everything but the till. Android blocks
+  screenshots while the words are on screen.
+- No account and no fee.
