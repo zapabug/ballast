@@ -1,7 +1,7 @@
 // feat-auto-withdraw: the pure rules.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { autoWithdrawDue, autoWithdrawLabel, feePercent, feeTooHigh, groupAddress, shortAddress } from "../src/autowithdraw/rules.ts";
+import { autoWithdrawDue, autoWithdrawLabel, bareBitcoinAddress, feePercent, feeTooHigh, groupAddress, shortAddress } from "../src/autowithdraw/rules.ts";
 import { AUTO_WITHDRAW_MAX_FEE_PERCENT } from "../src/config/numbers.ts";
 
 const on = { on: true, thresholdEurCents: 50_000, address: "bc1qexampleexampleexample7xq7" };
@@ -36,4 +36,10 @@ test("AW-06: an auto-withdraw batches no sales (BEH-08 is for the other withdraw
   const sent = { cashout_id: "x", status: "sent" } as unknown as Parameters<typeof batchSales>[1];
   assert.equal(batchSales([sale], { ...sent, target_kind: "onchain" }).length, 0);
   assert.equal(batchSales([sale], { ...sent, target_kind: "bolt11" }).length, 1);
+});
+
+test("AW-01: a scanned bitcoin: link becomes the bare address", () => {
+  assert.equal(bareBitcoinAddress("bitcoin:BC1QXYZ?amount=0.01&label=x"), "BC1QXYZ");
+  assert.equal(bareBitcoinAddress("  bc1qxyz  "), "bc1qxyz");
+  assert.equal(bareBitcoinAddress("BITCOIN:bc1qxyz"), "bc1qxyz");
 });

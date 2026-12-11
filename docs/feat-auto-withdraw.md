@@ -18,10 +18,14 @@ zapa's answers (2026-12-11):
   Settings it is behind the PIN (PIN-03). It is off until the merchant sets it up.
   - **Off:** "Send all your sats to your own bitcoin address when they reach an amount." A
     **Set up** button.
-  - **Setting up:** a **Send when sats reach (EUR)** field and a **Your bitcoin address** field,
-    then **Next**. The amount must be above €0. The address must be a bitcoin address on the main
-    network, as Breez's parser reads it: "That isn't a bitcoin address." otherwise. Lightning
-    invoices and addresses are not taken here.
+  - **Setting up** *(zapa 2026-12-11: address first, €150 recommended, Next / Scan)*: a **Your
+    bitcoin address** field, then a **Send when sats reach (EUR)** field, prefilled with NUM-26
+    and the note "€150 or more is recommended, so the network fee stays a small part of what is
+    sent." Then **Next** and **Scan** side by side; Scan reads the address from a QR code as on
+    Withdraw (DES-30), a `bitcoin:` link included (its `bitcoin:` and anything after `?` are
+    dropped). The amount must be above €0; below NUM-26 is allowed. The address must be a bitcoin
+    address on the main network, as Breez's parser reads it: "That isn't a bitcoin address."
+    otherwise. Lightning invoices and addresses are not taken here.
   - **Checking the address:** before it turns on, the address is shown back in groups of four
     characters, with "Every auto-withdraw goes to this address. Check it against your wallet."
     and **Turn on** / **Edit**. Nothing is asked again later: the sends are automatic.
@@ -60,6 +64,7 @@ zapa's answers (2026-12-11):
 ## Numbers (docs/02)
 
 - **NUM-25** Highest fee for an auto-withdraw: 2% of the sats sent (AW-04). PROPOSED.
+- **NUM-26** Recommended smallest auto-withdraw amount, and the field's starting value: €150 (AW-01) *(zapa)*.
 
 ## Not in this feat
 

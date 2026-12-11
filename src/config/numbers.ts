@@ -82,3 +82,5 @@ export const HINT_BLINK_MS = 530;
 // feat-auto-withdraw (docs/02 NUM-25).
 /** NUM-25 / AW-04: the highest fee for an auto-withdraw, percent of the sats sent; above it, it waits. */
 export const AUTO_WITHDRAW_MAX_FEE_PERCENT = 2;
+/** NUM-26 / AW-01: the recommended smallest auto-withdraw amount, and the field's starting value, euro cents. */
+export const AUTO_WITHDRAW_RECOMMENDED_EUR_CENTS = 15_000;

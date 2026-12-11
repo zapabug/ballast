@@ -1,10 +1,13 @@
 // feat-auto-withdraw AW-01: the Auto-withdraw section of Settings (behind the PIN with the rest).
-// Off → Set up → the amount and the address → the address shown back in fours → On.
+// Off → Set up → the address and the amount → the address shown back in fours → On.
 import { useState } from "react";
+import { View } from "react-native";
 import { useWallet } from "@/state/WalletContext";
 import { useAutoWithdraw } from "@/state/AutoWithdrawContext";
 import { writeAutoWithdraw } from "@/settings/autoWithdraw";
-import { groupAddress, shortAddress } from "@/autowithdraw/rules";
+import { bareBitcoinAddress, groupAddress, shortAddress } from "@/autowithdraw/rules";
+import { AUTO_WITHDRAW_RECOMMENDED_EUR_CENTS } from "@/config/numbers";
+import { ScanButton } from "./ScanButton";
 import { parseEurCents } from "@/cashout/rules";
 import { formatEur } from "@/pos/convert";
 import { Body, Button, ErrorText, Field, Section } from "./kit";
@@ -21,7 +24,7 @@ export function AutoWithdrawSection() {
   const [error, setError] = useState<string | null>(null);
 
   const edit = () => {
-    setAmount(setting ? formatEur(setting.thresholdEurCents) : "");
+    setAmount(formatEur(setting?.thresholdEurCents ?? AUTO_WITHDRAW_RECOMMENDED_EUR_CENTS)); // NUM-26
     setAddress(setting?.address ?? "");
     setError(null);
     setStep({ kind: "edit" });
@@ -36,7 +39,7 @@ export function AutoWithdrawSection() {
     }
     setBusy(true);
     try {
-      const parsed = await wallet.parseBitcoinAddress(address);
+      const parsed = await wallet.parseBitcoinAddress(bareBitcoinAddress(address));
       if (!parsed) setError("That isn't a bitcoin address.");
       else setStep({ kind: "check", address: parsed, thresholdEurCents: cents });
     } finally {
@@ -59,10 +62,19 @@ export function AutoWithdrawSection() {
     <Section title="Auto-withdraw">
       {step.kind === "edit" ? (
         <>
-          <Field label="Send when sats reach (EUR)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
           <Field label="Your bitcoin address" value={address} onChangeText={setAddress} autoCapitalize="none" autoCorrect={false} />
+          <Field label="Send when sats reach (EUR)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
+          <Body tone="muted">{`€${formatEur(AUTO_WITHDRAW_RECOMMENDED_EUR_CENTS).replace(/\.00$/, "")} or more is recommended, so the network fee stays a small part of what is sent.`}</Body>
           <ErrorText error={error} />
-          <Button label="Next" onPress={() => void next()} busy={busy} disabled={!connected || !amount.trim() || !address.trim()} />
+          {/* zapa: Next and Scan side by side; Scan reads the address's QR code (DES-30). */}
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Button label="Next" onPress={() => void next()} busy={busy} disabled={!connected || !amount.trim() || !address.trim()} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <ScanButton disabled={busy} onError={setError} onScan={(text) => setAddress(bareBitcoinAddress(text))} />
+            </View>
+          </View>
           <Button kind="plain" label="Cancel" onPress={() => setStep({ kind: "view" })} disabled={busy} />
         </>
       ) : step.kind === "check" ? (

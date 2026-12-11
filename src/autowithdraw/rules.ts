@@ -41,3 +41,8 @@ export function groupAddress(address: string): string {
 export function autoWithdrawLabel(address: string): string {
   return `On-chain ${shortAddress(address)} (auto)`;
 }
+
+/** AW-01: what a scan or a paste gives, as a bare address: "bitcoin:BC1Q…?amount=…" → "BC1Q…". */
+export function bareBitcoinAddress(text: string): string {
+  return text.trim().replace(/^bitcoin:/i, "").split("?")[0] ?? "";
+}

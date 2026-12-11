@@ -82,6 +82,7 @@
 | NUM-23 | Business name reads "Copied ✓" after a tap | 1.5 s (feat-design-pass, DES-07) | PROPOSED |
 | NUM-24 | Blink of the "/" before the description's placeholder | 530 ms on, 530 ms off (feat-design-pass, DES-04) | PROPOSED |
 | NUM-25 | Highest fee for an auto-withdraw | 2% of the sats sent; above it, it waits (feat-auto-withdraw, AW-04) | PROPOSED |
+| NUM-26 | Recommended smallest auto-withdraw amount, and the field's starting value | €150 (feat-auto-withdraw, AW-01) | settled (zapa 2026-12-11) |
 
 ## Implementation limits
 
