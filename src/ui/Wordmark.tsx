@@ -1,7 +1,7 @@
 // The wordmark: the brandmark stands for the "B", the text is "allast", together they read "Ballast".
 // As it is (zapa), in a lighter shade of its blue so it reads on dark (DES-06). Like letters in a
 // written word, "allast" sits on the B's baseline (zapa), not centred on the mark.
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { colors, fonts } from "./theme";
 
 /** The brandmark's B, as fractions of the image's height (assets/brandmark-1024.png: 854 of 1024). */
@@ -32,11 +32,13 @@ export function wordmarkMetrics(size: number) {
 }
 
 export function Wordmark({ size = 18 }: { size?: number }) {
-  const m = wordmarkMetrics(size);
+  // DES-25: the B and "allast" grow together with the phone's font size, as one word.
+  const { fontScale } = useWindowDimensions();
+  const m = wordmarkMetrics(size * fontScale);
   return (
     <View style={[styles.row, { height: m.mark }]} accessibilityRole="header" accessible accessibilityLabel="Ballast">
       <Image source={require("../../assets/brandmark.png")} style={{ width: m.mark, height: m.mark }} resizeMode="contain" />
-      {/* DES-25: a lockup with the B (a picture), so the phone's font size doesn't grow it. */}
+      {/* The font size is applied above, to the B too: the text mustn't grow on its own. */}
       <Text
         allowFontScaling={false}
         style={[

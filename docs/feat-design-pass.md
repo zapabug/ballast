@@ -260,14 +260,16 @@ DES-04, DES-06, DES-07, DES-08 and DES-14 to DES-16 they touch.
   home screen)*. Like letters in a written word, "allast" sits on the B's line (1.5 px below the
   B's baseline at the header's size, by zapa's eye), leans with the B (10.6°, the slant of the
   B's bars) and sits 0.5 px into the B.
-  - "allast" keeps its size when the phone's font size is set larger, as the B (a picture)
-    does, so the two stay one word. All other text still follows the phone's font size. Found
-    2026-12-11 on zapa's phone (font size 150%): the opening's "allast" grew, dropped below the
-    B's line and lost its bottom.
+  - "allast" never grows on its own with the phone's font size, so it stays one word with the
+    B (a picture). Found 2026-12-11 on zapa's phone (font size 150%): the opening's "allast"
+    grew, dropped below the B's line and lost its bottom.
+  - In the header the whole wordmark, B and "allast" together, grows with the phone's font size,
+    as the text round it does *(zapa: at 150% it read small next to the business name)*. The
+    opening's wordmark stays the launch screen's size.
 - **DES-26 The business name** is orange capitals in Unbounded with no pill round it. A 3D edge
   was tried and taken off *(zapa: it read blurry)*. In the till it sits in the display; on every
-  other screen it is a small heading centred under the header's bar. A tap still copies the
-  address (DES-07).
+  other screen it is a small heading centred under the header's bar, close under the wordmark
+  *(zapa 2026-12-11: "closer together")*. A tap still copies the address (DES-07).
 - **DES-27 The opening** plays in the centre and fades where it is, as the POS has no wordmark to
   fly to. It takes twice as long as before (NUM-20) *(zapa)*.
 - **DES-28 Names on screen** *(zapa)*:

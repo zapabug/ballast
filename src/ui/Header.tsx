@@ -33,8 +33,8 @@ export function Header({ canGoBack, onBack }: { canGoBack: boolean; onBack: () =
 
 const styles = StyleSheet.create({
   bar: { backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.surface },
-  row: { height: 56, flexDirection: "row", alignItems: "center", paddingHorizontal: 12 },
+  row: { height: 48, flexDirection: "row", alignItems: "center", paddingHorizontal: 12 },
   side: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6 },
   back: { width: 36, height: 40, alignItems: "center", justifyContent: "center", marginLeft: -6 },
-  under: { alignItems: "center", paddingBottom: 6, marginTop: -4 },
+  under: { alignItems: "center", paddingBottom: 6, marginTop: -12 }, // close under the wordmark (DES-26, zapa)
 });
